@@ -2,7 +2,7 @@
   "regions": ["fra1"],
   "installCommand": "cd ../admin && npm ci",
   "buildCommand": "cd ../admin && npm run build",
-  "outputDirectory": ".",
+  "outputDirectory": "public",
   "functions": {
     "api/index.php": {
       "runtime": "vercel-php@0.7.4",
@@ -10,9 +10,9 @@
     }
   },
   "routes": [
-    { "src": "/(assets|storage)/(.*)", "dest": "/public/$1/$2" },
-    { "src": "/admin-app/(.*)", "dest": "/public/admin-app/$1" },
-    { "src": "/(favicon\\.ico|robots\\.txt)", "dest": "/public/$1" },
+    { "src": "/(assets|storage)/(.*)", "dest": "/$1/$2" },
+    { "src": "/admin-app/(.*)", "dest": "/admin-app/$1" },
+    { "src": "/(favicon\\.ico|robots\\.txt)", "dest": "/$1" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ]
 }
