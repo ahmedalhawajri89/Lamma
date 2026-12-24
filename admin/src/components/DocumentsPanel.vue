@@ -17,6 +17,7 @@ import { admin } from '@/api/endpoints'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { dateTime } from '@/utils/format'
+import { t } from '@/i18n'
 import BaseIcon from './BaseIcon.vue'
 import FormModal from './FormModal.vue'
 import FormField from './FormField.vue'
@@ -66,7 +67,7 @@ const checklist = computed(() =>
     const rejected = !found && documents.value.some((d) => d.type === type && d.is_rejected)
     return {
       type,
-      label: props.types.find((t) => t.value === type)?.label ?? type,
+      label: props.types.find((x) => x.value === type)?.label ?? type,
       state: !found ? (rejected ? 'rejected' : 'missing') : found.is_verified ? 'done' : 'pending',
     }
   }),
@@ -80,7 +81,7 @@ async function load() {
     const { data } = await admin.orphans.documents(props.orphanId)
     documents.value = data.data ?? []
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر جلب المستندات.')
+    ui.error(e.userMessage ?? t('تعذّر جلب المستندات.'))
   } finally {
     loading.value = false
   }
@@ -102,8 +103,8 @@ function openUpload() {
 async function upload() {
   // تحقق محلي قبل الرحلة: رسالة فورية خير من دورة كاملة إلى الخادم
   const local = {}
-  if (!uploadType.value) local.type = ['اختر نوع المستند.']
-  if (!uploadFile.value) local.file = ['اختر ملفاً.']
+  if (!uploadType.value) local.type = [t('اختر نوع المستند.')]
+  if (!uploadFile.value) local.file = [t('اختر ملفاً.')]
 
   if (Object.keys(local).length) {
     uploadErrors.value = local
@@ -125,7 +126,7 @@ async function upload() {
     emit('changed')
   } catch (e) {
     uploadErrors.value = e.fieldErrors ?? {}
-    if (!Object.keys(uploadErrors.value).length) ui.error(e.userMessage ?? 'تعذّر رفع المستند.')
+    if (!Object.keys(uploadErrors.value).length) ui.error(e.userMessage ?? t('تعذّر رفع المستند.'))
   } finally {
     uploading.value = false
   }
@@ -139,7 +140,7 @@ async function verify(document) {
     await load()
     emit('changed')
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر التحقق من المستند.')
+    ui.error(e.userMessage ?? t('تعذّر التحقق من المستند.'))
   } finally {
     busyId.value = null
   }
@@ -147,9 +148,9 @@ async function verify(document) {
 
 async function remove(document) {
   const answer = await confirmDialog({
-    title: 'حذف المستند',
-    message: `سيُحذف «${document.type_label}» من ملف الطفل، ولا يمكن التراجع.`,
-    confirmLabel: 'احذف',
+    title: t('حذف المستند'),
+    message: t('سيُحذف «{type}» من ملف الطفل، ولا يمكن التراجع.', { type: document.type_label }),
+    confirmLabel: t('احذف'),
     danger: true,
   })
   if (!answer) return
@@ -161,7 +162,7 @@ async function remove(document) {
     await load()
     emit('changed')
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر حذف المستند.')
+    ui.error(e.userMessage ?? t('تعذّر حذف المستند.'))
   } finally {
     busyId.value = null
   }
@@ -171,8 +172,8 @@ async function remove(document) {
 function size(bytes) {
   if (!bytes) return ''
   return bytes < 1024 * 1024
-    ? `${Math.round(bytes / 1024)} ك.ب`
-    : `${(bytes / 1024 / 1024).toFixed(1)} م.ب`
+    ? t('{n} ك.ب', { n: Math.round(bytes / 1024) })
+    : t('{n} م.ب', { n: (bytes / 1024 / 1024).toFixed(1) })
 }
 
 onMounted(load)
@@ -182,13 +183,13 @@ defineExpose({ load })
 <template>
   <div class="card p-4">
     <div class="flex items-center gap-2 mb-3">
-      <h2 class="text-sm font-semibold flex-1">مستندات التحقق</h2>
+      <h2 class="text-sm font-semibold flex-1">{{ t('مستندات التحقق') }}</h2>
 
       <button
         v-if="can" class="btn btn-outline text-xs py-1 px-2" type="button" @click="openUpload"
       >
         <BaseIcon name="upload" :size="14" />
-        رفع
+        {{ t('رفع') }}
       </button>
     </div>
 
@@ -211,26 +212,26 @@ defineExpose({ load })
             <span class="block truncate">{{ d.type_label }}</span>
             <span class="block text-xs text-sand-500 truncate">
               {{ d.original_name }} · {{ size(d.size_bytes) }}
-              <template v-if="d.is_verified"> · تُحقِّق {{ dateTime(d.verified_at) }}</template>
+              <template v-if="d.is_verified"> · {{ t('تُحقِّق {at}', { at: dateTime(d.verified_at) }) }}</template>
             </span>
             <!-- سبب الرفض لمن رفعه: يرفع بدلاً منه مستنداً جديداً -->
             <span v-if="d.is_rejected" class="block text-xs text-rose-700 mt-0.5">
-              مرفوض: {{ d.rejection_reason }}
+              {{ t('مرفوض: {reason}', { reason: d.rejection_reason }) }}
             </span>
           </span>
 
           <span class="flex items-center gap-0.5 shrink-0">
             <a
               v-if="can" class="btn btn-ghost p-1.5" :href="d.download_url"
-              :title="`تنزيل ${d.original_name}`" :aria-label="`تنزيل ${d.original_name}`"
+              :title="t('تنزيل {name}', { name: d.original_name })" :aria-label="t('تنزيل {name}', { name: d.original_name })"
             >
               <BaseIcon name="download" :size="14" />
             </a>
 
             <button
               v-if="canVerify(d) && !d.is_verified && !d.is_rejected" class="btn btn-ghost p-1.5 text-olive-700"
-              type="button" :disabled="busyId === d.id" title="تحقّق من هذا المستند"
-              :aria-label="`تحقّق من ${d.type_label ?? 'المستند'}`"
+              type="button" :disabled="busyId === d.id" :title="t('تحقّق من هذا المستند')"
+              :aria-label="t('تحقّق من {type}', { type: d.type_label ?? t('المستند') })"
               @click="verify(d)"
             >
               <BaseIcon name="check" :size="14" />
@@ -242,7 +243,7 @@ defineExpose({ load })
             -->
             <button
               v-if="can && !d.is_verified" class="btn btn-ghost p-1.5 text-rose-700 hover:bg-rose-600/10"
-              type="button" :disabled="busyId === d.id" title="حذف" :aria-label="`حذف ${d.type_label ?? 'المستند'}`"
+              type="button" :disabled="busyId === d.id" :title="t('حذف')" :aria-label="t('حذف {type}', { type: d.type_label ?? t('المستند') })"
               @click="remove(d)"
             >
               <BaseIcon name="trash" :size="14" />
@@ -251,12 +252,12 @@ defineExpose({ load })
         </li>
       </ul>
 
-      <p v-else class="text-sm text-sand-500 py-2">لا مستندات مرفوعة.</p>
+      <p v-else class="text-sm text-sand-500 py-2">{{ t('لا مستندات مرفوعة.') }}</p>
 
       <!-- قائمة النواقص: تظهر ما دام الملف غير موثّق -->
       <div v-if="!verified" class="mt-3 pt-3 border-t border-sand-100">
         <p class="text-xs text-sand-600 mb-2">
-          {{ ready ? 'المستندات مكتملة، ويمكن توثيق الملف.' : 'التوثيق يحتاج:' }}
+          {{ ready ? t('المستندات مكتملة، ويمكن توثيق الملف.') : t('التوثيق يحتاج:') }}
         </p>
 
         <ul v-if="!ready" class="space-y-1">
@@ -271,26 +272,26 @@ defineExpose({ load })
               :class="{ 'text-amber-600': c.state === 'pending', 'text-sand-400': c.state === 'missing', 'text-rose-600': c.state === 'rejected' }"
             />
             {{ c.label }}
-            <span v-if="c.state === 'pending'" class="text-amber-700">(مرفوع، ينتظر التحقق)</span>
-            <span v-else-if="c.state === 'rejected'" class="text-rose-700">(رُفض، ارفع بدلاً منه)</span>
+            <span v-if="c.state === 'pending'" class="text-amber-700">{{ t('(مرفوع، ينتظر التحقق)') }}</span>
+            <span v-else-if="c.state === 'rejected'" class="text-rose-700">{{ t('(رُفض، ارفع بدلاً منه)') }}</span>
           </li>
         </ul>
       </div>
     </template>
 
     <FormModal
-      :open="uploadOpen" title="رفع مستند" :busy="uploading"
-      subtitle="لا يُحتسب المستند في التوثيق قبل التحقق منه."
+      :open="uploadOpen" :title="t('رفع مستند')" :busy="uploading"
+      :subtitle="t('لا يُحتسب المستند في التوثيق قبل التحقق منه.')"
       @close="uploadOpen = false" @submit="upload"
     >
       <FormField
-        v-model="uploadType" label="نوع المستند" required autofocus
-        :options="types" :error="uploadErrors.type" placeholder="اختر النوع"
+        v-model="uploadType" :label="t('نوع المستند')" required autofocus
+        :options="types" :error="uploadErrors.type" :placeholder="t('اختر النوع')"
       />
 
       <div>
         <label class="block text-sm font-medium mb-1.5" for="documentFile">
-          الملف <span class="text-clay-600" aria-hidden="true">*</span>
+          {{ t('الملف') }} <span class="text-clay-600" aria-hidden="true">*</span>
         </label>
         <input
           id="documentFile" ref="fileInput" class="input" type="file"
@@ -299,7 +300,7 @@ defineExpose({ load })
           aria-describedby="documentFileHelp" @change="onFile"
         >
         <p id="documentFileHelp" class="text-xs text-sand-500 mt-1">
-          PDF أو صورة. يُخزَّن خارج المجلد العام ولا يُقدَّم إلا عبر مسار محمي.
+          {{ t('PDF أو صورة. يُخزَّن خارج المجلد العام ولا يُقدَّم إلا عبر مسار محمي.') }}
         </p>
         <p v-if="uploadErrors.file" class="text-xs text-rose-700 mt-1" role="alert">
           {{ uploadErrors.file[0] }}
@@ -308,11 +309,11 @@ defineExpose({ load })
 
       <template #actions>
         <button class="btn btn-outline" type="button" :disabled="uploading" @click="uploadOpen = false">
-          إلغاء
+          {{ t('إلغاء') }}
         </button>
         <button class="btn btn-primary" type="submit" :disabled="uploading">
           <BaseIcon v-if="uploading" name="loader" :size="15" class="animate-spin" />
-          {{ uploading ? 'جارٍ الرفع…' : 'رفع' }}
+          {{ uploading ? t('جارٍ الرفع…') : t('رفع') }}
         </button>
       </template>
     </FormModal>

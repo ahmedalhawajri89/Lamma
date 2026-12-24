@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { locale } from '@/i18n'
 
 /**
  * طبقة HTTP الوحيدة في اللوحة.
@@ -18,7 +19,8 @@ const client = axios.create({
 
   // خادم لا يردّ يُعامَل كخطأ بعد مهلة، لا كانتظار بلا نهاية أمام شاشة فارغة
   timeout: 20_000,
-  headers: { Accept: 'application/json' },
+  // لغة اللوحة: بها تصل رسائل الخادم وتسميات الحالات
+  headers: { Accept: 'application/json', 'X-Locale': locale },
 })
 
 const MUTATING = ['post', 'put', 'patch', 'delete']

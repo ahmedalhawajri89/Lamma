@@ -48,8 +48,8 @@ class StoreReportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'period_quarter.unique' => 'يوجد تقرير لهذا الطفل في هذا الربع. عدّله بدل إنشاء آخر.',
-            'title.required' => 'عنوان التقرير مطلوب.',
+            'period_quarter.unique' => __('يوجد تقرير لهذا الطفل في هذا الربع. عدّله بدل إنشاء آخر.'),
+            'title.required' => __('عنوان التقرير مطلوب.'),
         ];
     }
 }

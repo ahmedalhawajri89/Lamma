@@ -17,6 +17,7 @@ use App\Models\Country;
 use App\Models\Family;
 use App\Models\Guardian;
 use App\Models\Program;
+use App\Support\Locale;
 use App\Support\StaffScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +36,7 @@ class FamilyController extends Controller
         abort_unless($request->user()->can('families.manage') || $request->user()->can('orphans.view'), 403);
 
         $query = $this->filtered($request)
-            ->with(['country', 'city:id,name_ar', 'guardian'])
+            ->with(['country', 'city:id,name_ar,name_en', 'guardian'])
             ->withCount('orphans')
             ->when($request->filled('housing_status'), fn ($q) => $q->where('housing_status', $request->string('housing_status')));
 
@@ -126,10 +127,10 @@ class FamilyController extends Controller
             'housing_status' => ['required', Rule::in(HousingStatus::values())],
             ...$this->careRules($request, $request->integer('country_id')),
         ], [
-            'guardian.full_name.required' => 'اسم الوصي مطلوب.',
-            'guardian.relation.required' => 'صلة الوصي بالطفل مطلوبة.',
-            'country_id.required' => 'الدولة مطلوبة.',
-            'city_id.exists' => 'هذه المدينة ليست في الدولة المختارة.',
+            'guardian.full_name.required' => __('اسم الوصي مطلوب.'),
+            'guardian.relation.required' => __('صلة الوصي بالطفل مطلوبة.'),
+            'country_id.required' => __('الدولة مطلوبة.'),
+            'city_id.exists' => __('هذه المدينة ليست في الدولة المختارة.'),
         ]);
 
         $this->ensureCountryAllowed($request, (int) $validated['country_id']);
@@ -146,7 +147,7 @@ class FamilyController extends Controller
 
             if ($existing !== null) {
                 throw ValidationException::withMessages([
-                    'guardian.national_id' => "رقم الهوية هذا مسجَّل لوصيّ الأسرة {$existing->family_code}. افتحها بدل إنشاء أسرة جديدة.",
+                    'guardian.national_id' => __('رقم الهوية هذا مسجَّل لوصيّ الأسرة :code. افتحها بدل إنشاء أسرة جديدة.', ['code' => $existing->family_code]),
                 ]);
             }
         }
@@ -176,7 +177,7 @@ class FamilyController extends Controller
         });
 
         return response()->json([
-            'message' => 'أُنشئت الأسرة.',
+            'message' => __('أُنشئت الأسرة.'),
             'data' => new FamilyResource($family->load(['country', 'city', 'guardian', 'association'])),
         ], 201);
     }
@@ -200,7 +201,7 @@ class FamilyController extends Controller
             'guardian.monthly_income' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
             ...$this->careRules($request, $request->integer('country_id', $family->country_id), partial: true),
         ], [
-            'city_id.exists' => 'هذه المدينة ليست في الدولة المختارة.',
+            'city_id.exists' => __('هذه المدينة ليست في الدولة المختارة.'),
         ]);
 
         if (isset($validated['country_id'])) {
@@ -242,7 +243,7 @@ class FamilyController extends Controller
         });
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
+            'message' => __('حُفظت التعديلات.'),
             'data' => new FamilyResource($family->fresh()->load(['country', 'city', 'guardian', 'association', 'careAttester:id,name'])),
         ]);
     }
@@ -258,20 +259,20 @@ class FamilyController extends Controller
         return response()->json([
             'data' => [
                 'countries' => Country::operational()
-                    ->with(['cities:id,country_id,name_ar'])
+                    ->with(['cities:id,country_id,name_ar,name_en'])
                     ->get()
                     ->map(fn (Country $c): array => [
                         'id' => $c->id,
-                        'name' => $c->name_ar,
+                        'name' => Locale::pick($c->name_ar, $c->name_en),
                         'cities' => $c->cities->map(fn ($city): array => [
                             'id' => $city->id,
-                            'name' => $city->name_ar,
+                            'name' => Locale::pick($city->name_ar, $city->name_en),
                         ])->all(),
                     ]),
 
                 'programs' => Program::active()->get()->map(fn (Program $p): array => [
                     'id' => $p->id,
-                    'name' => $p->name_ar,
+                    'name' => Locale::pick($p->name_ar, $p->name_en),
                     'price' => (float) $p->monthly_price,
                 ]),
 
@@ -279,9 +280,9 @@ class FamilyController extends Controller
                 'associations' => Association::query()
                     ->where('status', '!=', AssociationStatus::Suspended)
                     ->orderBy('name_ar')
-                    ->get(['id', 'name_ar', 'country_id', 'status'])
+                    ->get(['id', 'name_ar', 'name_en', 'country_id', 'status'])
                     ->map(fn (Association $a): array => [
-                        'id' => $a->id, 'name' => $a->name_ar, 'country_id' => $a->country_id,
+                        'id' => $a->id, 'name' => $a->displayName(), 'country_id' => $a->country_id,
                         'status' => $a->status->value, 'status_label' => $a->status->label(),
                     ]),
                 'care_arrangements' => CareArrangement::options(),
@@ -331,7 +332,7 @@ class FamilyController extends Controller
         $own = StaffScope::for($request->user())->associationId;
 
         if ($own !== null && $associationId !== null && $associationId !== $own) {
-            throw ValidationException::withMessages(['association_id' => 'تُسند أسرك إلى جمعيتك وحدها.']);
+            throw ValidationException::withMessages(['association_id' => __('تُسند أسرك إلى جمعيتك وحدها.')]);
         }
     }
 
@@ -348,7 +349,7 @@ class FamilyController extends Controller
     {
         if (! StaffScope::for($request->user())->allowsCountry($countryId)) {
             throw ValidationException::withMessages([
-                'country_id' => 'لا يمكنك إضافة أسرة أو نقلها إلى بلد خارج منطقتك.',
+                'country_id' => __('لا يمكنك إضافة أسرة أو نقلها إلى بلد خارج منطقتك.'),
             ]);
         }
     }

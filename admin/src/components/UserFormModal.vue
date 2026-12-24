@@ -14,6 +14,7 @@ import { admin } from '@/api/endpoints'
 import { useForm } from '@/composables/useForm'
 import FormModal from './FormModal.vue'
 import FormField from './FormField.vue'
+import { t } from '@/i18n'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -53,9 +54,9 @@ const form = useForm(BLANK, ({ email, status: _, ...values }) => {
 })
 
 const ROLES = [
-  { value: 'admin', label: 'مدير النظام: كل شيء' },
-  { value: 'accountant', label: 'محاسب: المال والتقارير، بلا ملفات' },
-  { value: 'field_supervisor', label: 'مشرف ميداني: الملفات والزيارات، بلا مال' },
+  { value: 'admin', label: t('مدير النظام: كل شيء') },
+  { value: 'accountant', label: t('محاسب: المال والتقارير، بلا ملفات') },
+  { value: 'field_supervisor', label: t('مشرف ميداني: الملفات والزيارات، بلا مال') },
 ]
 
 const countryOptions = computed(() =>
@@ -120,58 +121,58 @@ async function save() {
 <template>
   <FormModal
     :open="open"
-    :title="editing ? 'تعديل الموظف' : 'موظف جديد'"
+    :title="editing ? t('تعديل الموظف') : t('موظف جديد')"
     :subtitle="editing
       ? user.email
-      : 'يُنشأ الحساب معلَّقاً، والموظف يضبط كلمة مروره بنفسه عبر رابط الاستعادة.'"
+      : t('يُنشأ الحساب معلَّقاً، والموظف يضبط كلمة مروره بنفسه عبر رابط الاستعادة.')"
     :busy="form.submitting.value" :dirty="form.dirty.value"
     @close="emit('close')" @submit="save"
   >
     <FormField
-      v-model="form.values.name" label="الاسم" required autofocus
+      v-model="form.values.name" :label="t('الاسم')" required autofocus
       :error="form.errors.value.name" @update:model-value="form.touch('name')"
     />
 
     <FormField
       v-if="!editing"
-      v-model="form.values.email" label="البريد الإلكتروني" type="email" required
-      hint="إليه يُرسَل رابط تعيين كلمة المرور."
+      v-model="form.values.email" :label="t('البريد الإلكتروني')" type="email" required
+      :hint="t('إليه يُرسَل رابط تعيين كلمة المرور.')"
       :error="form.errors.value.email" @update:model-value="form.touch('email')"
     />
 
     <div class="grid sm:grid-cols-2 gap-4">
       <FormField
-        v-model="form.values.phone" label="الهاتف" type="tel"
+        v-model="form.values.phone" :label="t('الهاتف')" type="tel"
         :error="form.errors.value.phone" @update:model-value="form.touch('phone')"
       />
       <FormField
-        v-model="form.values.title" label="المسمّى الوظيفي"
-        placeholder="مشرف ميداني في غزة"
+        v-model="form.values.title" :label="t('المسمّى الوظيفي')"
+        :placeholder="t('مشرف ميداني في غزة')"
         :error="form.errors.value.title" @update:model-value="form.touch('title')"
       />
     </div>
 
     <FormField
-      v-model="form.values.role" label="الدور" required
-      :options="ROLES" placeholder="اختر الدور" :disabled="isSelf"
-      :hint="isSelf ? 'لا يمكنك تغيير دورك أنت. يغيّره مدير آخر.' : ''"
+      v-model="form.values.role" :label="t('الدور')" required
+      :options="ROLES" :placeholder="t('اختر الدور')" :disabled="isSelf"
+      :hint="isSelf ? t('لا يمكنك تغيير دورك أنت. يغيّره مدير آخر.') : ''"
       :error="form.errors.value.role" @update:model-value="form.touch('role')"
     />
 
     <FormField
       v-if="scoped"
-      v-model="form.values.association_id" label="يعمل لجمعية شريكة"
-      :options="associationOptions" placeholder="لا، موظف المنصة"
-      hint="موظف الجمعية يرى أسر جمعيته وحدها، ولو عملت معها جمعيةٌ أخرى في البلد نفسه."
+      v-model="form.values.association_id" :label="t('يعمل لجمعية شريكة')"
+      :options="associationOptions" :placeholder="t('لا، موظف المنصة')"
+      :hint="t('موظف الجمعية يرى أسر جمعيته وحدها، ولو عملت معها جمعيةٌ أخرى في البلد نفسه.')"
       :error="form.errors.value.association_id"
       @update:model-value="form.touch('association_id')"
     />
 
     <FormField
       v-if="scoped && !byAssociation"
-      v-model="form.values.assigned_country_id" label="البلد المُسنَد" required
-      :options="countryOptions" placeholder="اختر البلد"
-      hint="المشرف يرى أيتام بلده وحده، وبلا بلد لا يرى شيئاً."
+      v-model="form.values.assigned_country_id" :label="t('البلد المُسنَد')" required
+      :options="countryOptions" :placeholder="t('اختر البلد')"
+      :hint="t('المشرف يرى أيتام بلده وحده، وبلا بلد لا يرى شيئاً.')"
       :error="form.errors.value.assigned_country_id"
       @update:model-value="form.touch('assigned_country_id')"
     />

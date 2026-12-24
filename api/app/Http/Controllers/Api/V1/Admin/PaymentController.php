@@ -148,7 +148,7 @@ class PaymentController extends Controller
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['المرجع', 'الإيصال', 'التاريخ', 'الكافل', 'رمز الكافل', 'الطفل', 'الكفالة', 'المبلغ', 'العملة', 'بالدولار', 'الوسيلة', 'رقم الحوالة', 'الحالة', 'ملاحظة']);
+            fputcsv($out, [__('المرجع'), __('الإيصال'), __('التاريخ'), __('الكافل'), __('رمز الكافل'), __('الطفل'), __('الكفالة'), __('المبلغ'), __('العملة'), __('بالدولار'), __('الوسيلة'), __('رقم الحوالة'), __('الحالة'), __('ملاحظة')]);
 
             $query->chunk(500, function ($rows) use ($out): void {
                 foreach ($rows as $p) {
@@ -166,7 +166,7 @@ class PaymentController extends Controller
                         $p->method->label(),
                         $p->gateway_reference,
                         $p->status->label(),
-                        $p->refund_reason ?? $p->failure_reason,
+                        $p->refund_reason ?? ($p->failure_reason !== null ? __($p->failure_reason) : null),
                     ]);
                 }
             });
@@ -189,22 +189,22 @@ class PaymentController extends Controller
             // كفالةٌ بعملةٍ أخرى: سعر الصرف كما في كشف البنك، وإلا سعر اليوم
             'fx_rate' => ['nullable', 'numeric', 'min:0.000001', 'max:100000'],
         ], [
-            'method.in' => 'التسجيل اليدوي للتحويل البنكي والنقد فقط. دفعات البطاقات تأتي من البوابة.',
-            'reference.required' => 'رقم الحوالة أو الإيصال مطلوب، وهو ما يمنع تسجيل الدفعة نفسها مرتين.',
-            'paid_at.before_or_equal' => 'تاريخ الدفعة لا يكون في المستقبل.',
+            'method.in' => __('التسجيل اليدوي للتحويل البنكي والنقد فقط. دفعات البطاقات تأتي من البوابة.'),
+            'reference.required' => __('رقم الحوالة أو الإيصال مطلوب، وهو ما يمنع تسجيل الدفعة نفسها مرتين.'),
+            'paid_at.before_or_equal' => __('تاريخ الدفعة لا يكون في المستقبل.'),
         ]);
 
         $sponsorship = Sponsorship::findOrFail($validated['sponsorship_id']);
 
         // كفالة منتهية لا تُقبل عليها دفعة: كانت تُقبل فيتقدّم موعد قسطٍ لن يأتي
-        abort_unless($sponsorship->status->isLive(), 422, 'هذه الكفالة منتهية. لا تُسجَّل عليها دفعة.');
+        abort_unless($sponsorship->status->isLive(), 422, __('هذه الكفالة منتهية. لا تُسجَّل عليها دفعة.'));
 
         // سهوٌ بصفر زائد (1000 بدل 100) يُوقف هنا لا في تقرير آخر السنة
         // بعملة الكافل: تحويل كافلٍ بالجنيه يصل بالجنيه
         $amount = isset($validated['amount']) ? (float) $validated['amount'] : $sponsorship->chargeMonthly();
         if ($amount > $sponsorship->chargeMonthly() * 12) {
             throw ValidationException::withMessages([
-                'amount' => 'المبلغ يتجاوز اثني عشر قسطاً لهذه الكفالة. تأكد منه، أو سجّله على دفعات.',
+                'amount' => __('المبلغ يتجاوز اثني عشر قسطاً لهذه الكفالة. تأكد منه، أو سجّله على دفعات.'),
             ]);
         }
 
@@ -219,7 +219,7 @@ class PaymentController extends Controller
 
         if (($existing = Payment::where('idempotency_key', $key)->first()) !== null) {
             return response()->json([
-                'message' => "هذه الحوالة مسجّلة من قبل ({$existing->reference_code}). لم تُسجَّل مرة ثانية.",
+                'message' => __('هذه الحوالة مسجّلة من قبل (:reference). لم تُسجَّل مرة ثانية.', ['reference' => $existing->reference_code]),
                 'data' => new PaymentResource($existing->load('sponsorship.orphan')),
             ], 409);
         }
@@ -240,7 +240,7 @@ class PaymentController extends Controller
             ->log('سجّل دفعة يدوية');
 
         return response()->json([
-            'message' => 'سُجّلت الدفعة.',
+            'message' => __('سُجّلت الدفعة.'),
             'data' => new PaymentResource($payment->load('sponsorship.orphan')),
         ], 201);
     }
@@ -256,13 +256,13 @@ class PaymentController extends Controller
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:255'],
         ], [
-            'reason.min' => 'اكتب سبب الاسترداد بوضوح، يبقى في سجل الدفعة.',
+            'reason.min' => __('اكتب سبب الاسترداد بوضوح، يبقى في سجل الدفعة.'),
         ]);
 
         $payment = $action->handle($payment, $request->user(), $validated['reason']);
 
         return response()->json([
-            'message' => 'سُجّل الاسترداد.',
+            'message' => __('سُجّل الاسترداد.'),
             'data' => new PaymentResource($payment->fresh()),
         ]);
     }

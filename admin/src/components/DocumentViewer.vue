@@ -59,14 +59,14 @@ defineExpose({ zoomBy, rotate, reset })
 <template>
   <div class="relative h-full w-full bg-sand-100 overflow-hidden">
     <div v-if="loading" class="absolute inset-0 grid place-items-center text-sm text-sand-500">
-      <span class="flex items-center gap-2"><BaseIcon name="loader" :size="16" class="animate-spin" /> جارٍ فتح المستند…</span>
+      <span class="flex items-center gap-2"><BaseIcon name="loader" :size="16" class="animate-spin" /> {{ t('جارٍ فتح المستند…') }}</span>
     </div>
 
     <div v-else-if="failed" class="absolute inset-0 grid place-items-center p-6 text-center">
       <div>
-        <p class="text-sm text-sand-600 mb-3">تعذّر عرض المستند هنا.</p>
+        <p class="text-sm text-sand-600 mb-3">{{ t('تعذّر عرض المستند هنا.') }}</p>
         <a class="btn btn-outline" :href="admin.documents.downloadUrl(document.id)">
-          <BaseIcon name="download" :size="15" /> نزّله بدلاً من ذلك
+          <BaseIcon name="download" :size="15" /> {{ t('نزّله بدلاً من ذلك') }}
         </a>
       </div>
     </div>
@@ -80,12 +80,12 @@ defineExpose({ zoomBy, rotate, reset })
           :style="{ transform: `scale(${zoom}) rotate(${rotation}deg)` }"
         />
       </div>
-      <div class="absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-0.5 rounded-full bg-sand-900/80 text-white px-1.5 py-1 text-xs" role="toolbar" aria-label="أدوات الصورة">
-        <button type="button" class="size-7 grid place-items-center rounded-full hover:bg-white/15" aria-label="تصغير" @click="zoomBy(-0.25)">−</button>
-        <button type="button" class="px-2 num rounded-full hover:bg-white/15 h-7" aria-label="الحجم الأصلي" @click="reset">{{ Math.round(zoom * 100) }}%</button>
-        <button type="button" class="size-7 grid place-items-center rounded-full hover:bg-white/15" aria-label="تكبير" @click="zoomBy(0.25)">+</button>
+      <div class="absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-0.5 rounded-full bg-sand-900/80 text-white px-1.5 py-1 text-xs" role="toolbar" :aria-label="t('أدوات الصورة')">
+        <button type="button" class="size-7 grid place-items-center rounded-full hover:bg-white/15" :aria-label="t('تصغير')" @click="zoomBy(-0.25)">−</button>
+        <button type="button" class="px-2 num rounded-full hover:bg-white/15 h-7" :aria-label="t('الحجم الأصلي')" @click="reset">{{ Math.round(zoom * 100) }}%</button>
+        <button type="button" class="size-7 grid place-items-center rounded-full hover:bg-white/15" :aria-label="t('تكبير')" @click="zoomBy(0.25)">+</button>
         <span class="w-px h-4 bg-white/25 mx-1" />
-        <button type="button" class="size-7 grid place-items-center rounded-full hover:bg-white/15" aria-label="تدوير" @click="rotate">
+        <button type="button" class="size-7 grid place-items-center rounded-full hover:bg-white/15" :aria-label="t('تدوير')" @click="rotate">
           <BaseIcon name="undo" :size="14" />
         </button>
       </div>

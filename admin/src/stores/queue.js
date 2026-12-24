@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { admin } from '@/api/endpoints'
 import { useUiStore } from '@/stores/ui'
+import { t } from '@/i18n'
 
 /**
  * «بانتظارك»: مهام الموظف الحالي، للشريط الجانبي وللنظرة العامة.
@@ -37,18 +38,18 @@ export const useQueueStore = defineStore('queue', () => {
   let running = false
 
   function announce(list, quiet) {
-    const next = Object.fromEntries(list.map((t) => [t.key, t.count]))
+    const next = Object.fromEntries(list.map((task) => [task.key, task.count]))
 
     // بعد إجراء الموظف نفسه لا تنبيه: مسوّدته الجديدة ليست «وصلت»
     if (known && !quiet) {
       // ما وصل إلى الشاشة المفتوحة يقوله شريطها («وصل جديد · اعرض»)، لا تنبيهٌ ثانٍ
       const here = window.location.pathname.replace(/^\/admin(?=\/)/, '')
-      const grew = list.filter((t) => t.count > (known[t.key] ?? 0) && t.to?.path !== here)
+      const grew = list.filter((task) => task.count > (known[task.key] ?? 0) && task.to?.path !== here)
       if (grew.length === 1) {
-        const t = grew[0]
-        useUiStore().toast(`وصل جديد: ${t.title} (${t.count - (known[t.key] ?? 0)})`, 'info', 5000)
+        const task = grew[0]
+        useUiStore().toast(t('وصل جديد: {title} ({n})', { title: task.title, n: task.count - (known[task.key] ?? 0) }), 'info', 5000)
       } else if (grew.length > 1) {
-        useUiStore().toast(`وصلت مهام جديدة في ${grew.length} طوابير. راجع «بانتظارك».`, 'info', 5000)
+        useUiStore().toast(t('وصلت مهام جديدة في {n} طوابير. راجع «بانتظارك».', { n: grew.length }), 'info', 5000)
       }
     }
 

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseIcon from './BaseIcon.vue'
 import { num } from '@/utils/format'
+import { t } from '@/i18n'
 
 const props = defineProps({
   meta: { type: Object, required: true },
@@ -18,28 +19,42 @@ const pages = computed(() => {
 
   return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i)
 })
+
+/**
+ * «صفحة ٣ من ١٠ · ١٢٠ نتيجة» جملة واحدة للترجمة، والأرقام فيها عناصر
+ * `.num`: تُقطَّع الجملة عند المتغيّرات فيُرسم كل رقم في عنصره.
+ */
+const summary = computed(() => {
+  const values = { '{page}': props.meta.current_page, '{last}': props.meta.last_page, '{total}': num(props.meta.total) }
+  return t('صفحة {page} من {last} · {total} نتيجة')
+    .split(/(\{\w+\})/)
+    .filter(Boolean)
+    .map((part) => (part in values ? { num: true, text: values[part] } : { num: false, text: part }))
+})
 </script>
 
 <template>
   <nav
     v-if="(meta.last_page ?? 1) > 1"
     class="flex items-center justify-between gap-3 flex-wrap pt-4"
-    aria-label="تصفّح النتائج"
+    :aria-label="t('تصفّح النتائج')"
   >
     <p class="text-xs text-sand-600">
-      صفحة <span class="num">{{ meta.current_page }}</span>
-      من <span class="num">{{ meta.last_page }}</span>
-      · <span class="num">{{ num(meta.total) }}</span> نتيجة
+      <template v-for="(part, i) in summary" :key="i">
+        <span v-if="part.num" class="num">{{ part.text }}</span>
+        <template v-else>{{ part.text }}</template>
+      </template>
     </p>
 
     <div class="flex items-center gap-1">
       <button
         class="btn btn-outline !px-2" type="button"
         :disabled="meta.current_page <= 1"
-        aria-label="الصفحة السابقة"
+        :aria-label="t('الصفحة السابقة')"
         @click="page = meta.current_page - 1"
       >
-        <BaseIcon name="chevron" :size="16" />
+        <!-- السهم يشير إلى الخلف: يميناً بالعربية ويساراً بالإنجليزية -->
+        <BaseIcon name="chevron" :size="16" class="ltr:-scale-x-100" />
       </button>
 
       <button
@@ -55,10 +70,10 @@ const pages = computed(() => {
       <button
         class="btn btn-outline !px-2" type="button"
         :disabled="meta.current_page >= meta.last_page"
-        aria-label="الصفحة التالية"
+        :aria-label="t('الصفحة التالية')"
         @click="page = meta.current_page + 1"
       >
-        <BaseIcon name="chevron" :size="16" style="transform: scaleX(-1)" />
+        <BaseIcon name="chevron" :size="16" class="rtl:-scale-x-100" />
       </button>
     </div>
   </nav>

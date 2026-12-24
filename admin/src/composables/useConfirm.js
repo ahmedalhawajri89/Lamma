@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { t } from '@/i18n'
 
 /**
  * نافذة تأكيد واحدة للّوحة كلها، بدل `confirm()` و`prompt()` الأصليتين.
@@ -18,11 +19,11 @@ export const confirmState = reactive({
   message: '',
   /** null بلا حقل، 'optional' أو 'required' بحقل سبب */
   reason: null,
-  reasonLabel: 'السبب',
+  reasonLabel: t('السبب'),
   /** حدود السبب كما في الخادم: كان يُقبل هنا ثم يردّه الخادم بعد أن تُغلق النافذة ويضيع ما كُتب */
   minLength: 5,
   maxLength: 255,
-  confirmLabel: 'تأكيد',
+  confirmLabel: t('تأكيد'),
   danger: false,
   resolve: null,
 })
@@ -36,10 +37,10 @@ export function confirmDialog(options = {}) {
       title: '',
       message: '',
       reason: null,
-      reasonLabel: 'السبب',
+      reasonLabel: t('السبب'),
       minLength: 5,
       maxLength: 255,
-      confirmLabel: 'تأكيد',
+      confirmLabel: t('تأكيد'),
       danger: false,
       ...options,
       open: true,

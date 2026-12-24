@@ -53,7 +53,7 @@ class StoreDisbursementRequest extends FormRequest
         return [function ($validator): void {
             $category = DisbursementCategory::find($this->input('category_id'));
             if ($category?->is_overhead && $this->filled('orphan_id')) {
-                $validator->errors()->add('orphan_id', 'المصروف الإداري عام لا يخصّ طفلاً.');
+                $validator->errors()->add('orphan_id', __('المصروف الإداري عام لا يخصّ طفلاً.'));
             }
         }];
     }
@@ -62,11 +62,11 @@ class StoreDisbursementRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'category_id.required' => 'اختر بند الصرف.',
-            'amount.min' => 'المبلغ يجب أن يكون أكبر من صفر.',
-            'spent_on.before_or_equal' => 'لا يُسجَّل صرف بتاريخ مستقبلي.',
-            'fx_rate.required_unless' => 'اكتب سعر الصرف إلى '.config('kafala.base_currency').' كما في إيصال البنك أو الصرّاف.',
-            'currency.in' => 'عملة غير مدعومة.',
+            'category_id.required' => __('اختر بند الصرف.'),
+            'amount.min' => __('المبلغ يجب أن يكون أكبر من صفر.'),
+            'spent_on.before_or_equal' => __('لا يُسجَّل صرف بتاريخ مستقبلي.'),
+            'fx_rate.required_unless' => __('اكتب سعر الصرف إلى :currency كما في إيصال البنك أو الصرّاف.', ['currency' => config('kafala.base_currency')]),
+            'currency.in' => __('عملة غير مدعومة.'),
         ];
     }
 }

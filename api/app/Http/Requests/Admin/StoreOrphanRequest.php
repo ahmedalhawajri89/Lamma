@@ -51,13 +51,13 @@ class StoreOrphanRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'first_name.required' => 'الاسم الأول مطلوب.',
-            'last_name.required' => 'اسم العائلة مطلوب.',
-            'date_of_birth.required' => 'تاريخ الميلاد مطلوب — لا نخزّن العمر لأنه يتغيّر كل عام.',
-            'date_of_birth.after' => 'تجاوز الطفل سنّ البرنامج (١٨ عاماً).',
-            'family_id.required' => 'اختر الأسرة أولاً، فمنها تُقرأ الدولة والمدينة والوصي.',
-            'monthly_need.min' => 'أقل حاجة شهرية ٥ دولارات.',
-            'status.in' => 'الملف الجديد يبدأ مسوّدةً أو بانتظار التحقق — والنشر يمرّ بالتوثيق.',
+            'first_name.required' => __('الاسم الأول مطلوب.'),
+            'last_name.required' => __('اسم العائلة مطلوب.'),
+            'date_of_birth.required' => __('تاريخ الميلاد مطلوب — لا نخزّن العمر لأنه يتغيّر كل عام.'),
+            'date_of_birth.after' => __('تجاوز الطفل سنّ البرنامج (١٨ عاماً).'),
+            'family_id.required' => __('اختر الأسرة أولاً، فمنها تُقرأ الدولة والمدينة والوصي.'),
+            'monthly_need.min' => __('أقل حاجة شهرية ٥ دولارات.'),
+            'status.in' => __('الملف الجديد يبدأ مسوّدةً أو بانتظار التحقق — والنشر يمرّ بالتوثيق.'),
         ];
     }
 }

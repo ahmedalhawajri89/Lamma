@@ -11,6 +11,7 @@ use App\Models\FieldVisit;
 use App\Models\Orphan;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Locale;
 use App\Support\StaffScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -118,7 +119,7 @@ class FieldVisitController extends Controller
             ->mapWithKeys(fn ($b) => [$b => DB::query()->fromSub($bucket($b), 'x')->count()]);
 
         $rows = $bucket($request->string('bucket')->toString())
-            ->with(['family:id,family_code,city_id', 'family.city:id,name_ar'])
+            ->with(['family:id,family_code,city_id', 'family.city:id,name_ar,name_en'])
             // الأقدم استحقاقاً أولاً، ومن لم يُزر قط في المقدمة
             ->orderByRaw('last_visited_at IS NOT NULL')
             ->orderBy('next_due')
@@ -133,7 +134,7 @@ class FieldVisitController extends Controller
                     'id' => $o->id, 'reference_code' => $o->reference_code, 'name' => $o->first_name, 'full_name' => $o->full_name,
                     'photo_url' => $o->photo_path ? asset('storage/'.$o->photo_path) : null,
                     'status' => $o->status->value, 'status_label' => $o->status->label(),
-                    'city' => $o->family?->city?->name_ar,
+                    'city' => ($city = $o->family?->city) ? Locale::pick($city->name_ar, $city->name_en) : null,
                 ],
                 'next_due' => $o->getAttribute('next_due'),
                 'last_visited_at' => $o->getAttribute('last_visited_at') ? Carbon::parse($o->getAttribute('last_visited_at'))->toIso8601String() : null,
@@ -179,8 +180,8 @@ class FieldVisitController extends Controller
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ], [
-            'visited_at.before_or_equal' => 'لا تُسجَّل زيارة بتاريخ مستقبلي.',
-            'findings.min' => 'اكتب ملاحظات الزيارة، فسطر واحد لا يوثّق شيئاً.',
+            'visited_at.before_or_equal' => __('لا تُسجَّل زيارة بتاريخ مستقبلي.'),
+            'findings.min' => __('اكتب ملاحظات الزيارة، فسطر واحد لا يوثّق شيئاً.'),
         ]);
 
         // لا تُسجَّل زيارة ليتيم خارج منطقة المشرف (السياسة نفسها التي تحجب ملفه عنه)
@@ -191,7 +192,7 @@ class FieldVisitController extends Controller
         abort_if(
             in_array($orphan->status, [OrphanStatus::Graduated, OrphanStatus::Deceased, OrphanStatus::Withdrawn], true),
             422,
-            "هذا ملف مغلق ({$orphan->status->label()}). لا تُسجَّل له زيارة.",
+            __('هذا ملف مغلق (:status). لا تُسجَّل له زيارة.', ['status' => $orphan->status->label()]),
         );
 
         /*
@@ -221,7 +222,7 @@ class FieldVisitController extends Controller
         }
 
         return response()->json([
-            'message' => 'سُجّلت الزيارة.',
+            'message' => __('سُجّلت الزيارة.'),
             'data' => new FieldVisitResource($visit->load('orphan')),
         ], 201);
     }

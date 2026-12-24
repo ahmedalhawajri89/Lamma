@@ -20,6 +20,7 @@ import FormModal from './FormModal.vue'
 import FormField from './FormField.vue'
 import SearchSelect from './SearchSelect.vue'
 import { searchOrphans } from '@/composables/lookups'
+import { t } from '@/i18n'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -65,11 +66,11 @@ const form = useForm(BLANK, async (values) => {
     if (e.response?.status !== 409) throw e
 
     const ok = await confirmDialog({
-      title: 'صرف مطابق سُجّل قبل قليل',
-      message: 'سجّلت صرفاً بالبند والطفل والمبلغ والتاريخ نفسها في آخر ربع ساعة. هل هذا صرف ثانٍ فعلاً؟',
-      confirmLabel: 'نعم، سجّله',
+      title: t('صرف مطابق سُجّل قبل قليل'),
+      message: t('سجّلت صرفاً بالبند والطفل والمبلغ والتاريخ نفسها في آخر ربع ساعة. هل هذا صرف ثانٍ فعلاً؟'),
+      confirmLabel: t('نعم، سجّله'),
     })
-    if (!ok) throw Object.assign(e, { userMessage: 'لم يُسجَّل الصرف المكرر.' })
+    if (!ok) throw Object.assign(e, { userMessage: t('لم يُسجَّل الصرف المكرر.') })
 
     return admin.disbursements.create({ ...values, confirm_duplicate: true }, receipt.value)
   }
@@ -78,7 +79,7 @@ const form = useForm(BLANK, async (values) => {
 const categoryOptions = computed(() =>
   props.categories.map((c) => ({
     value: c.id,
-    label: c.is_overhead ? `${c.name} (تشغيلي)` : c.name,
+    label: c.is_overhead ? t('{name} (تشغيلي)', { name: c.name }) : c.name,
   })),
 )
 
@@ -140,31 +141,31 @@ async function save() {
 
 <template>
   <FormModal
-    :open="open" wide title="تسجيل صرف"
-    subtitle="يُسجَّل غير معتمَد، والاعتماد لشخص آخر: من سجّل لا يعتمد."
+    :open="open" wide :title="t('تسجيل صرف')"
+    :subtitle="t('يُسجَّل غير معتمَد، والاعتماد لشخص آخر: من سجّل لا يعتمد.')"
     :busy="form.submitting.value" :dirty="form.dirty.value"
     @close="emit('close')" @submit="save"
   >
     <div class="grid sm:grid-cols-2 gap-4">
       <FormField
-        v-model="form.values.category_id" label="بند الصرف" required autofocus
-        :options="categoryOptions" placeholder="اختر البند"
+        v-model="form.values.category_id" :label="t('بند الصرف')" required autofocus
+        :options="categoryOptions" :placeholder="t('اختر البند')"
         :error="form.errors.value.category_id" @update:model-value="onCategoryPicked"
       />
       <FormField
-        v-model="form.values.spent_on" label="تاريخ الصرف" type="date" required
+        v-model="form.values.spent_on" :label="t('تاريخ الصرف')" type="date" required
         :max="today"
-        hint="المحاسبة تسجّل ما وقع لا ما سيقع."
+        :hint="t('المحاسبة تسجّل ما وقع لا ما سيقع.')"
         :error="form.errors.value.spent_on" @update:model-value="form.touch('spent_on')"
       />
 
       <FormField
-        v-model="form.values.amount" label="المبلغ" type="number" required
+        v-model="form.values.amount" :label="t('المبلغ')" type="number" required
         :min="0.01" :step="0.01"
         :error="form.errors.value.amount" @update:model-value="form.touch('amount')"
       />
       <FormField
-        v-model="form.values.currency" label="العملة" required
+        v-model="form.values.currency" :label="t('العملة')" required
         :options="['USD', 'ILS', 'JOD', 'EGP', 'TRY', 'EUR']"
         :error="form.errors.value.currency" @update:model-value="form.touch('currency')"
       />
@@ -172,9 +173,9 @@ async function save() {
 
     <FormField
       v-if="needsRate"
-      v-model="form.values.fx_rate" label="سعر الصرف إلى الدولار" type="number" required
+      v-model="form.values.fx_rate" :label="t('سعر الصرف إلى الدولار')" type="number" required
       :min="0.000001" :step="0.0001"
-      :hint="`كم دولاراً يساوي ١ ${form.values.currency}، كما في إيصال البنك أو الصرّاف. اقترحنا سعر اليوم، فعدّله إن اختلف الإيصال. منه يُحسب المبلغ في تقارير الشفافية.`"
+      :hint="t('كم دولاراً يساوي ١ {currency}، كما في إيصال البنك أو الصرّاف. اقترحنا سعر اليوم، فعدّله إن اختلف الإيصال. منه يُحسب المبلغ في تقارير الشفافية.', { currency: form.values.currency })"
       :error="form.errors.value.fx_rate" @update:model-value="form.touch('fx_rate')"
     />
 
@@ -183,21 +184,21 @@ async function save() {
       واحد يفسد نسبة «ما وصل الطفل» في تقرير الشفافية.
     -->
     <SearchSelect
-      v-model="form.values.orphan_id" label="الطفل"
+      v-model="form.values.orphan_id" :label="t('الطفل')"
       :search="searchOrphans"
-      :placeholder="selected?.is_overhead ? 'بند تشغيلي لا يخصّ طفلاً' : 'اختياري، اتركه فارغاً للمصروف العام'"
+      :placeholder="selected?.is_overhead ? t('بند تشغيلي لا يخصّ طفلاً') : t('اختياري، اتركه فارغاً للمصروف العام')"
       :disabled="selected?.is_overhead"
       :error="form.errors.value.orphan_id" @update:model-value="form.touch('orphan_id')"
     />
 
     <FormField
-      v-model="form.values.description" label="البيان"
-      placeholder="رسوم فصل دراسي في مدرسة النهضة"
+      v-model="form.values.description" :label="t('البيان')"
+      :placeholder="t('رسوم فصل دراسي في مدرسة النهضة')"
       :error="form.errors.value.description" @update:model-value="form.touch('description')"
     />
 
     <div>
-      <label class="block text-sm font-medium mb-1.5" for="receiptFile">الإيصال</label>
+      <label class="block text-sm font-medium mb-1.5" for="receiptFile">{{ t('الإيصال') }}</label>
       <input
         id="receiptFile" ref="receiptInput" class="input" type="file"
         accept="application/pdf,image/jpeg,image/png"
@@ -205,7 +206,7 @@ async function save() {
         aria-describedby="receiptHelp" @change="onReceipt"
       >
       <p id="receiptHelp" class="text-xs text-sand-500 mt-1">
-        PDF أو صورة. صرفٌ بلا إيصال يُسجَّل، لكن التدقيق لا يستطيع تأكيده.
+        {{ t('PDF أو صورة. صرفٌ بلا إيصال يُسجَّل، لكن التدقيق لا يستطيع تأكيده.') }}
       </p>
       <p v-if="form.errors.value.receipt" class="text-xs text-rose-700 mt-1" role="alert">
         {{ form.errors.value.receipt[0] }}
@@ -214,11 +215,11 @@ async function save() {
 
     <template #actions="{ close }">
       <button class="btn btn-outline" type="button" :disabled="form.submitting.value" @click="close">
-        إلغاء
+        {{ t('إلغاء') }}
       </button>
       <button class="btn btn-primary" type="submit" :disabled="form.submitting.value">
         <BaseIcon v-if="form.submitting.value" name="loader" :size="15" class="animate-spin" />
-        {{ form.submitting.value ? 'جارٍ التسجيل…' : 'سجّل الصرف' }}
+        {{ form.submitting.value ? t('جارٍ التسجيل…') : t('سجّل الصرف') }}
       </button>
     </template>
   </FormModal>

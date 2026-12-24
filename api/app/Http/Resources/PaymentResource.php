@@ -34,7 +34,7 @@ class PaymentResource extends JsonResource
             'paid_at' => $this->paid_at?->toIso8601String(),
             // للموظفين النصّ كما وصل والمرجع الداخلي؛ وللكافل جملة مفهومة بلا تفاصيل البوابة
             'failure_reason' => $this->failure_reason === null ? null
-                : ($staff ? $this->failure_reason : __('تعذّر إتمام الدفع من البطاقة. جرّب بطاقة أخرى أو تواصل مع بنكك.')),
+                : ($staff ? __($this->failure_reason) : __('تعذّر إتمام الدفع من البطاقة. جرّب بطاقة أخرى أو تواصل مع بنكك.')),
             'gateway_reference' => $this->when($staff, $this->gateway_reference),
             'refunded_at' => $this->refunded_at?->toIso8601String(),
             'refund_reason' => $this->refund_reason,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Support\Locale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -45,12 +46,12 @@ class UserResource extends JsonResource
                 'title' => $this->staffProfile->title,
                 'assigned_country_id' => $this->staffProfile->assigned_country_id,
                 'assigned_country_name' => $this->staffProfile->relationLoaded('assignedCountry')
-                    ? $this->staffProfile->assignedCountry?->name_ar
+                    ? ($this->staffProfile->assignedCountry ? Locale::pick($this->staffProfile->assignedCountry->name_ar, $this->staffProfile->assignedCountry->name_en) : null)
                     : null,
                 // موظف الجمعية الشريكة (فارغ لموظف المنصة)
                 'association_id' => $this->staffProfile->association_id,
                 'association_name' => $this->staffProfile->relationLoaded('association')
-                    ? $this->staffProfile->association?->name_ar
+                    ? $this->staffProfile->association?->displayName()
                     : null,
             ]),
         ];

@@ -77,10 +77,10 @@ final class Permissions
 
         return collect(self::GROUPS)->map(fn ($group, $key) => [
             'key' => $key,
-            'label' => $group[0],
+            'label' => __($group[0]),
             'items' => collect($group[1])->map(fn ($label, $name) => [
                 'name' => $name,
-                'label' => $label,
+                'label' => __($label),
                 'granted' => isset($granted[$name]),
             ])->values()->all(),
         ])->values()->all();

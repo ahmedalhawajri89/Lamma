@@ -11,6 +11,7 @@ use App\Models\Orphan;
 use App\Models\OrphanDocument;
 use App\Models\Report;
 use App\Models\User;
+use App\Support\Locale;
 use App\Support\StaffScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -43,7 +44,7 @@ class SupervisorDashboardService
         $children = fn () => $inCountry(Orphan::query()->whereIn('orphans.status', self::LIVE));
 
         return [
-            'country' => $user->staffProfile?->assignedCountry?->name_ar,
+            'country' => ($c = $user->staffProfile?->assignedCountry) ? Locale::pick($c->name_ar, $c->name_en) : null,
             'children' => $children()->count(),
             'visits' => $this->visits($children, $now),
             'reports' => $this->reports($user, $children, $now),
@@ -79,7 +80,7 @@ class SupervisorDashboardService
 
         // من يُزار أولاً: من لم يُزر قط، ثم الأقرب موعداً (والفائت أقرب من كل شيء)
         $next = $withDue()
-            ->with(['family:id,city_id', 'family.city:id,name_ar'])
+            ->with(['family:id,city_id', 'family.city:id,name_ar,name_en'])
             ->orderByRaw('last_visited_at IS NOT NULL')
             ->orderBy('next_due')
             ->limit(6)
@@ -93,7 +94,7 @@ class SupervisorDashboardService
                     'name' => $o->first_name,
                     'reference_code' => $o->reference_code,
                     'photo_url' => $o->photo_path ? asset('storage/'.$o->photo_path) : null,
-                    'city' => $o->family?->city?->name_ar,
+                    'city' => ($city = $o->family?->city) ? Locale::pick($city->name_ar, $city->name_en) : null,
                     'next_due' => $nextDue,
                     'days' => $nextDue ? (int) $now->copy()->startOfDay()->diffInDays(Carbon::parse($nextDue), false) : null,
                     'last_visited_at' => $lastVisitedAt ? Carbon::parse($lastVisitedAt)->toIso8601String() : null,
@@ -137,7 +138,7 @@ class SupervisorDashboardService
             ])->values();
 
         return [
-            'label' => "الربع {$quarter} من {$year}",
+            'label' => __('الربع :quarter من :year', ['quarter' => $quarter, 'year' => $year]),
             'year' => $year,
             'quarter' => $quarter,
             'days_left' => (int) $now->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()),

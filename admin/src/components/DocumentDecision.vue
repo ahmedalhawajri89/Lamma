@@ -8,8 +8,9 @@
  */
 import { nextTick, ref, watch } from 'vue'
 import BaseIcon from './BaseIcon.vue'
+import { t } from '@/i18n'
 
-const props = defineProps({
+defineProps({
   busy: { type: Boolean, default: false },
   own: { type: Boolean, default: false },
   viewed: { type: Boolean, default: false },
@@ -22,7 +23,7 @@ const props = defineProps({
 const rejecting = defineModel('rejecting', { type: Boolean, default: false })
 const emit = defineEmits(['verify', 'reject', 'view'])
 
-const REASONS = ['الصورة غير واضحة', 'المستند لا يخص هذا الطفل', 'البيانات لا تطابق ملف الطفل', 'المستند ناقص أو مقصوص', 'ليس النوع المختار']
+const REASONS = [t('الصورة غير واضحة'), t('المستند لا يخص هذا الطفل'), t('البيانات لا تطابق ملف الطفل'), t('المستند ناقص أو مقصوص'), t('ليس النوع المختار')]
 
 const reason = ref('')
 const input = ref(null)
@@ -39,7 +40,7 @@ watch(rejecting, async (on) => {
 
 function submit() {
   if (reason.value.trim().length < 5) {
-    error.value = 'اكتب سبب الرفض، يقرؤه من رفع المستند.'
+    error.value = t('اكتب سبب الرفض، يقرؤه من رفع المستند.')
     input.value?.focus()
     return
   }
@@ -49,7 +50,7 @@ function submit() {
 
 <template>
   <p v-if="own" class="text-sm py-1.5" :class="dark ? 'text-white/70' : 'text-sand-500'">
-    رفعت هذا المستند بنفسك، فيتحقق منه غيرك.
+    {{ t('رفعت هذا المستند بنفسك، فيتحقق منه غيرك.') }}
   </p>
 
   <!-- الرفض في مكانه: أسباب جاهزة بنقرة، أو سبب يُكتب -->
@@ -61,15 +62,15 @@ function submit() {
       >{{ r }}</button>
     </div>
     <div class="flex flex-wrap items-center gap-2" :class="stacked ? 'flex-col items-stretch' : ''">
-      <label class="sr-only" :for="`rejectReason${dark ? 'Dark' : ''}`">سبب الرفض</label>
+      <label class="sr-only" :for="`rejectReason${dark ? 'Dark' : ''}`">{{ t('سبب الرفض') }}</label>
       <input
         :id="`rejectReason${dark ? 'Dark' : ''}`" ref="input" v-model="reason" class="input flex-1 min-w-48"
-        maxlength="255" placeholder="سبب الرفض، يقرؤه من رفع المستند…" :aria-invalid="Boolean(error)"
+        maxlength="255" :placeholder="t('سبب الرفض، يقرؤه من رفع المستند…')" :aria-invalid="Boolean(error)"
         @input="error = ''"
       />
-      <button class="btn bg-rose-600 text-white hover:bg-rose-700 justify-center" type="submit" :disabled="busy">ارفض المستند</button>
+      <button class="btn bg-rose-600 text-white hover:bg-rose-700 justify-center" type="submit" :disabled="busy">{{ t('ارفض المستند') }}</button>
       <button class="btn btn-ghost justify-center" :class="dark ? '!text-white/80 hover:!bg-white/10' : ''" type="button" :disabled="busy" @click="rejecting = false">
-        إلغاء <kbd class="kbd">Esc</kbd>
+        {{ t('إلغاء') }} <kbd class="kbd">Esc</kbd>
       </button>
     </div>
     <p v-if="error" class="text-xs" :class="dark ? 'text-rose-300' : 'text-rose-700'" role="alert">{{ error }}</p>
@@ -78,19 +79,19 @@ function submit() {
   <div v-else class="flex flex-wrap items-center gap-2" :class="stacked ? 'flex-col items-stretch' : ''">
     <button
       class="btn btn-primary justify-center" type="button" :disabled="busy || !viewed"
-      :title="viewed ? '' : 'افتح المستند أولاً'" @click="emit('verify')"
+      :title="viewed ? '' : t('افتح المستند أولاً')" @click="emit('verify')"
     >
       <BaseIcon :name="busy ? 'loader' : 'check'" :size="15" :class="{ 'animate-spin': busy }" />
-      تحقّقت منه <kbd class="kbd !bg-white/15 !border-white/25 !text-white">V</kbd>
+      {{ t('تحقّقت منه') }} <kbd class="kbd !bg-white/15 !border-white/25 !text-white">V</kbd>
     </button>
     <button
       class="btn justify-center" :class="dark ? 'border border-white/25 text-rose-200 hover:bg-white/10' : 'btn-outline text-rose-700'"
       type="button" :disabled="busy" @click="rejecting = true"
     >
-      رفض <kbd class="kbd">R</kbd>
+      {{ t('رفض') }} <kbd class="kbd">R</kbd>
     </button>
     <p v-if="!viewed" class="text-xs" :class="dark ? 'text-white/60' : 'text-sand-500'">
-      التحقق بعد <button type="button" class="underline hover:no-underline" @click="emit('view')">فتح المستند</button>.
+      {{ t('التحقق بعد') }} <button type="button" class="underline hover:no-underline" @click="emit('view')">{{ t('فتح المستند') }}</button>.
     </p>
   </div>
 </template>

@@ -12,10 +12,11 @@ import { onBeforeRouteLeave, useRoute, useRouter, RouterLink } from 'vue-router'
 import { admin } from '@/api/endpoints'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useUiStore } from '@/stores/ui'
-import { date, num } from '@/utils/format'
+import { date } from '@/utils/format'
 import BaseIcon from '@/components/BaseIcon.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
+import { t, plural } from '@/i18n'
 
 /* global __SITE_URL__ */
 const route = useRoute()
@@ -59,7 +60,7 @@ async function load() {
     }
     saved.value = JSON.stringify(form.value)
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر فتح المقال.')
+    ui.error(e.userMessage ?? t('تعذّر فتح المقال.'))
   } finally {
     loading.value = false
   }
@@ -78,6 +79,8 @@ const readMinutes = computed(() => Math.max(1, Math.round(words.value / 200)))
 
 /** الفقرات: ما في المستوى الأول من <p> فيه نصّ (لا بنود القوائم ولا الاقتباس) */
 const paragraphs = computed(() => [...doc.value.children].filter((el) => el.tagName === 'P' && el.textContent.trim()).length)
+
+const readLabel = computed(() => plural(readMinutes.value, { ar: { one: '{n} دقيقة قراءة', other: '{n} دقائق قراءة' }, en: { one: '1 min read', other: '{n} min read' } }))
 
 const tab = ref('write')
 
@@ -110,13 +113,13 @@ const futureDate = computed(() => {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   return d > today ? d : null
 })
-const publishLabel = computed(() => (futureDate.value ? `جدولة لـ ${date(form.value.published_at)}` : 'انشر الآن'))
+const publishLabel = computed(() => (futureDate.value ? t('جدولة لـ {date}', { date: date(form.value.published_at) }) : t('انشر الآن')))
 
 /** ما يحدث عند الحفظ، بلغة الكاتب: يظهر بجانب الأزرار */
 const statusNote = computed(() => {
-  if (current.value === 'published') return `منشور منذ ${date(post.value.date)}. «حفظ التغييرات» يحدّثه على الموقع فوراً.`
-  if (current.value === 'scheduled') return `مجدول، يُنشر في ${date(post.value.date)}.`
-  return 'مسوّدة: لا تظهر على الموقع حتى تنشرها.'
+  if (current.value === 'published') return t('منشور منذ {date}. «حفظ التغييرات» يحدّثه على الموقع فوراً.', { date: date(post.value.date) })
+  if (current.value === 'scheduled') return t('مجدول، يُنشر في {date}.', { date: date(post.value.date) })
+  return t('مسوّدة: لا تظهر على الموقع حتى تنشرها.')
 })
 
 /**
@@ -127,7 +130,7 @@ const statusNote = computed(() => {
 async function save(status = null) {
   if (saving.value) return
   if (!form.value.title.trim()) {
-    errors.value = { title: ['العنوان مطلوب.'] }
+    errors.value = { title: [t('العنوان مطلوب.')] }
     document.getElementById('postTitle')?.focus()
     return
   }
@@ -150,14 +153,14 @@ async function save(status = null) {
       ? await admin.posts.create(payload, cover.value)
       : await admin.posts.update(post.value.id, payload, cover.value)
 
-    ui.success(data.message ?? 'حُفظ المقال.')
+    ui.success(data.message ?? t('حُفظ المقال.'))
     cover.value = null
     saved.value = JSON.stringify(form.value)
     if (isNew.value && data.data?.id) router.replace(`/content/posts/${data.data.id}`)
     else load()
   } catch (e) {
     errors.value = e.fieldErrors ?? {}
-    ui.error(Object.values(e.fieldErrors ?? {})[0]?.[0] ?? e.userMessage ?? 'تعذّر الحفظ.')
+    ui.error(Object.values(e.fieldErrors ?? {})[0]?.[0] ?? e.userMessage ?? t('تعذّر الحفظ.'))
   } finally {
     saving.value = false
   }
@@ -168,11 +171,11 @@ const siteUrl = computed(() => (post.value?.status === 'published' ? `${__SITE_U
 /** إلغاء النشر يُخفي المقال عن القرّاء: يُسأل عنه */
 async function unpublish() {
   const ok = await confirmDialog({
-    title: current.value === 'scheduled' ? 'إلغاء الجدولة' : 'إلغاء النشر',
+    title: current.value === 'scheduled' ? t('إلغاء الجدولة') : t('إلغاء النشر'),
     message: current.value === 'scheduled'
-      ? 'يعود المقال مسوّدة ولا يُنشر في موعده.'
-      : 'يختفي المقال عن المدونة فوراً ويعود مسوّدة. روابطه المشتركة تصير صفحة «غير موجود».',
-    confirmLabel: current.value === 'scheduled' ? 'ألغِ الجدولة' : 'ألغِ النشر',
+      ? t('يعود المقال مسوّدة ولا يُنشر في موعده.')
+      : t('يختفي المقال عن المدونة فوراً ويعود مسوّدة. روابطه المشتركة تصير صفحة «غير موجود».'),
+    confirmLabel: current.value === 'scheduled' ? t('ألغِ الجدولة') : t('ألغِ النشر'),
     danger: true,
   })
   if (ok) save('draft')
@@ -183,9 +186,9 @@ async function unpublish() {
 onBeforeRouteLeave(async () => {
   if (!dirty.value || saving.value) return true
   return Boolean(await confirmDialog({
-    title: 'تغييرات لم تُحفظ',
-    message: 'في المقال تعديلات لم تُحفظ بعد، وتضيع إن خرجت.',
-    confirmLabel: 'اخرج دون حفظ',
+    title: t('تغييرات لم تُحفظ'),
+    message: t('في المقال تعديلات لم تُحفظ بعد، وتضيع إن خرجت.'),
+    confirmLabel: t('اخرج دون حفظ'),
     danger: true,
   }))
 })
@@ -218,17 +221,17 @@ function grow(e) {
     <!-- الشريط العلوي: الرجوع، والحالة، والحفظ -->
     <div class="flex flex-wrap items-center gap-3 mb-5">
       <RouterLink to="/content" class="inline-flex items-center gap-1.5 text-sm text-sand-600 hover:text-clay-600">
-        <BaseIcon name="chevron" :size="15" /> المقالات
+        <BaseIcon name="chevron" :size="15" class="ltr:-scale-x-100" /> {{ t('المقالات') }}
       </RouterLink>
       <StatusBadge v-if="post" :label="post.status_label" :value="post.status" />
-      <span v-if="dirty" class="text-xs text-amber-700">تعديلات لم تُحفظ</span>
+      <span v-if="dirty" class="text-xs text-amber-700">{{ t('تعديلات لم تُحفظ') }}</span>
       <span class="ms-auto flex flex-wrap items-center gap-2">
         <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener" class="btn btn-ghost text-sm">
-          <BaseIcon name="external" :size="14" /> على الموقع
+          <BaseIcon name="external" :size="14" /> {{ t('على الموقع') }}
         </a>
         <template v-if="!isLive">
           <button class="btn btn-outline" type="button" :disabled="saving" @click="save('draft')">
-            حفظ المسوّدة <kbd class="kbd">Ctrl S</kbd>
+            {{ t('حفظ المسوّدة') }} <kbd class="kbd">Ctrl S</kbd>
           </button>
           <button class="btn btn-primary" type="button" :disabled="saving" @click="save('published')">
             <BaseIcon name="eye" :size="15" /> {{ publishLabel }}
@@ -236,10 +239,10 @@ function grow(e) {
         </template>
         <template v-else>
           <button class="btn btn-ghost text-sm" type="button" :disabled="saving" @click="unpublish">
-            {{ current === 'scheduled' ? 'إلغاء الجدولة' : 'إلغاء النشر' }}
+            {{ current === 'scheduled' ? t('إلغاء الجدولة') : t('إلغاء النشر') }}
           </button>
           <button class="btn btn-primary" type="button" :disabled="saving" @click="save('published')">
-            حفظ التغييرات <kbd class="kbd kbd--on-dark">Ctrl S</kbd>
+            {{ t('حفظ التغييرات') }} <kbd class="kbd kbd--on-dark">Ctrl S</kbd>
           </button>
         </template>
       </span>
@@ -250,50 +253,52 @@ function grow(e) {
       <section class="card p-6 lg:p-8 min-w-0">
         <div class="flex gap-1 mb-6 border-b border-sand-200" role="tablist">
           <button
-            v-for="t in [{ k: 'write', l: 'كتابة' }, { k: 'preview', l: 'معاينة كما على الموقع' }]" :key="t.k"
-            type="button" role="tab" :aria-selected="tab === t.k"
+            v-for="tb in [{ k: 'write', l: t('كتابة') }, { k: 'preview', l: t('معاينة كما على الموقع') }]" :key="tb.k"
+            type="button" role="tab" :aria-selected="tab === tb.k"
             class="px-3 py-2 text-sm -mb-px border-b-2"
-            :class="tab === t.k ? 'border-clay-600 text-clay-700 font-medium' : 'border-transparent text-sand-500 hover:text-sand-800'"
-            @click="tab = t.k"
-          >{{ t.l }}</button>
+            :class="tab === tb.k ? 'border-clay-600 text-clay-700 font-medium' : 'border-transparent text-sand-500 hover:text-sand-800'"
+            @click="tab = tb.k"
+          >{{ tb.l }}</button>
         </div>
 
         <!-- v-show لا v-if: المحرّر يبقى بسجلّ تراجعه حين تُفتح المعاينة -->
         <div v-show="tab === 'write'">
-          <label class="sr-only" for="postTitle">العنوان</label>
+          <label class="sr-only" for="postTitle">{{ pick('العنوان', 'Title') }}</label>
           <textarea
             id="postTitle" v-model="form.title" rows="1" maxlength="200"
-            class="w-full resize-none bg-transparent text-3xl font-bold leading-snug text-sand-900 placeholder:text-sand-300 focus:outline-none"
-            placeholder="عنوان المقال" :aria-invalid="Boolean(errors.title)" @input="grow"
+            dir="auto" class="w-full resize-none bg-transparent text-3xl font-bold leading-snug text-sand-900 placeholder:text-sand-300 focus:outline-none"
+            :placeholder="t('عنوان المقال')" :aria-invalid="Boolean(errors.title)" @input="grow"
           />
           <p v-if="errors.title" class="text-xs text-rose-700 mt-1" role="alert">{{ errors.title[0] }}</p>
 
-          <label class="sr-only" for="postExcerpt">المقتطف</label>
+          <label class="sr-only" for="postExcerpt">{{ t('المقتطف') }}</label>
           <textarea
             id="postExcerpt" v-model="form.excerpt" rows="2" maxlength="600"
-            class="w-full resize-none bg-transparent text-lg text-sand-600 mt-3 placeholder:text-sand-300 focus:outline-none"
-            placeholder="سطران يقرؤهما الزائر في بطاقة المدونة قبل أن يفتح المقال…" @input="grow"
+            dir="auto" class="w-full resize-none bg-transparent text-lg text-sand-600 mt-3 placeholder:text-sand-300 focus:outline-none"
+            :placeholder="t('سطران يقرؤهما الزائر في بطاقة المدونة قبل أن يفتح المقال…')" @input="grow"
           />
 
           <hr class="my-5 border-sand-100" />
 
-          <RichTextEditor id="postBody" v-model="form.body" placeholder="اكتب هنا. اختر نصّاً لتجعله عريضاً أو رابطاً، أو ابدأ سطراً بعنوان من الشريط." />
+          <RichTextEditor id="postBody" v-model="form.body" :placeholder="t('اكتب هنا. اختر نصّاً لتجعله عريضاً أو رابطاً، أو ابدأ سطراً بعنوان من الشريط.')" />
           <p class="text-xs text-sand-400 mt-4 border-t border-sand-100 pt-3">
-            <span class="num">{{ num(words) }}</span> كلمة · <span class="num">{{ num(paragraphs) }}</span> فقرة ·
-            قرابة <span class="num">{{ readMinutes }}</span> {{ readMinutes === 1 ? 'دقيقة' : 'دقائق' }} قراءة
+            {{ plural(words, { ar: { one: '{n} كلمة', other: '{n} كلمة' }, en: { one: '1 word', other: '{n} words' } }) }} ·
+            {{ plural(paragraphs, { ar: { one: '{n} فقرة', other: '{n} فقرة' }, en: { one: '1 paragraph', other: '{n} paragraphs' } }) }} ·
+            {{ t('قرابة {x}', { x: readLabel }) }}
           </p>
         </div>
 
         <!-- المعاينة بقواعد الموقع: فقرات، والغلاف فوقها -->
         <article v-if="tab === 'preview'" class="max-w-2xl mx-auto">
-          <p class="text-xs font-medium text-clay-700 mb-2">{{ categories.find((c) => c.id === Number(form.category_id))?.name ?? 'مقال' }}</p>
-          <h1 class="text-3xl font-bold text-sand-900 leading-snug">{{ form.title || 'بلا عنوان' }}</h1>
+          <p class="text-xs font-medium text-clay-700 mb-2">{{ categories.find((c) => c.id === Number(form.category_id))?.name ?? t('مقال') }}</p>
+          <h1 class="text-3xl font-bold text-sand-900 leading-snug">{{ form.title || t('بلا عنوان') }}</h1>
           <p v-if="form.excerpt" class="text-lg text-sand-600 mt-3">{{ form.excerpt }}</p>
-          <p class="text-xs text-sand-400 mt-3">{{ form.published_at ? date(form.published_at) : 'تاريخ النشر عند النشر' }} · {{ readMinutes }} {{ readMinutes === 1 ? 'دقيقة' : 'دقائق' }} قراءة</p>
+          <p class="text-xs text-sand-400 mt-3">{{ form.published_at ? date(form.published_at) : t('تاريخ النشر عند النشر') }} · {{ readLabel }}</p>
           <img v-if="coverShown" :src="coverShown" alt="" class="w-full aspect-video object-cover rounded-xl my-6" />
           <!-- ناتج المحرّر نفسه (مخطّطه لا يقبل إلا وسوم المقال)، والخادم ينظّفه عند الحفظ -->
+          <!-- eslint-disable-next-line vue/no-v-html -->
           <div v-if="form.body" class="prose-admin mt-6" v-html="form.body" />
-          <p v-else class="mt-6 text-sand-400">لا نصّ بعد.</p>
+          <p v-else class="mt-6 text-sand-400">{{ t('لا نصّ بعد.') }}</p>
         </article>
       </section>
 
@@ -302,48 +307,48 @@ function grow(e) {
         <section class="card p-5 space-y-4">
           <!-- الحالة تُقرأ ولا تُختار: تتغيّر بالأزرار أعلاه وحدها -->
           <div>
-            <p class="block text-xs font-semibold text-sand-500 mb-1.5">الحالة</p>
+            <p class="block text-xs font-semibold text-sand-500 mb-1.5">{{ t('الحالة') }}</p>
             <p class="flex items-center gap-2 text-sm">
-              <StatusBadge :label="post?.status_label ?? 'مسوّدة'" :value="current" />
+              <StatusBadge :label="post?.status_label ?? t('مسوّدة')" :value="current" />
             </p>
             <p class="text-[0.7rem] text-sand-500 mt-1.5 leading-relaxed" data-status-note>{{ statusNote }}</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-sand-500 mb-1.5" for="postDate">تاريخ النشر</label>
+            <label class="block text-xs font-semibold text-sand-500 mb-1.5" for="postDate">{{ t('تاريخ النشر') }}</label>
             <input id="postDate" v-model="form.published_at" type="date" lang="en" class="input text-sm" />
             <p class="text-[0.7rem] text-sand-400 mt-1">
-              {{ futureDate ? 'تاريخٌ قادم: يُجدول المقال ويُنشر في يومه.' : 'فارغاً أو اليوم: يُنشر فوراً. واختر تاريخاً قادماً للجدولة.' }}
+              {{ futureDate ? t('تاريخٌ قادم: يُجدول المقال ويُنشر في يومه.') : t('فارغاً أو اليوم: يُنشر فوراً. واختر تاريخاً قادماً للجدولة.') }}
             </p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-sand-500 mb-1.5" for="postCategory">التصنيف</label>
+            <label class="block text-xs font-semibold text-sand-500 mb-1.5" for="postCategory">{{ t('التصنيف') }}</label>
             <select id="postCategory" v-model="form.category_id" class="input text-sm">
-              <option value="">بلا تصنيف</option>
+              <option value="">{{ t('بلا تصنيف') }}</option>
               <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
           </div>
           <label class="flex items-start gap-2.5 text-sm cursor-pointer">
             <input v-model="form.is_featured" type="checkbox" class="mt-1 accent-clay-600" />
-            <span>مميّز<span class="block text-xs text-sand-500">يتصدّر المدونة.</span></span>
+            <span>{{ t('مميّز') }}<span class="block text-xs text-sand-500">{{ t('يتصدّر المدونة.') }}</span></span>
           </label>
         </section>
 
         <section class="card p-5">
-          <p class="text-xs font-semibold text-sand-500 mb-2">صورة الغلاف</p>
+          <p class="text-xs font-semibold text-sand-500 mb-2">{{ t('صورة الغلاف') }}</p>
           <img v-if="coverShown" :src="coverShown" alt="" class="w-full aspect-video object-cover rounded-lg mb-3" />
           <div v-else class="w-full aspect-video rounded-lg bg-sand-100 grid place-items-center text-sand-400 mb-3">
             <BaseIcon name="eye" :size="22" />
           </div>
           <label class="btn btn-outline w-full justify-center cursor-pointer text-sm">
-            <BaseIcon name="upload" :size="14" /> {{ coverShown ? 'استبدال الصورة' : 'اختر صورة' }}
+            <BaseIcon name="upload" :size="14" /> {{ coverShown ? t('استبدال الصورة') : t('اختر صورة') }}
             <input id="postCover" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="pickCover" />
           </label>
-          <p class="text-[0.7rem] text-sand-400 mt-2">JPG أو PNG أو WebP. بلا وجوه أطفال واضحة.</p>
+          <p class="text-[0.7rem] text-sand-400 mt-2">{{ t('JPG أو PNG أو WebP. بلا وجوه أطفال واضحة.') }}</p>
         </section>
 
         <p v-if="post" class="text-xs text-sand-400 px-1">
           <span class="num" dir="ltr">/{{ post.slug }}</span><br />
-          <template v-if="post.views_count"><span class="num">{{ num(post.views_count) }}</span> قراءة</template>
+          <template v-if="post.views_count">{{ plural(post.views_count, { ar: { one: '{n} قراءة', other: '{n} قراءة' }, en: { one: '1 read', other: '{n} reads' } }) }}</template>
         </p>
       </aside>
     </div>

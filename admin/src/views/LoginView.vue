@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import BaseIcon from '@/components/BaseIcon.vue'
+import { t, isAr, setLocale } from '@/i18n'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -25,9 +26,9 @@ const siteLogin = import.meta.env.DEV ? 'http://127.0.0.1:8000/login.html' : '/l
 /** الحسابات التجريبية تظهر في التطوير وحده، ولا تصل إلى النسخة المنشورة أبداً. */
 const isDev = import.meta.env.DEV
 const demoAccounts = [
-  { email: 'admin@lamma.org', role: 'مدير' },
-  { email: 'accountant@lamma.org', role: 'محاسب' },
-  { email: 'supervisor0@lamma.org', role: 'مشرف ميداني' },
+  { email: 'admin@lamma.org', role: t('مدير') },
+  { email: 'accountant@lamma.org', role: t('محاسب') },
+  { email: 'supervisor0@lamma.org', role: t('مشرف ميداني') },
 ]
 
 function useDemo(email) {
@@ -56,7 +57,7 @@ async function submit() {
     router.push(route.query.redirect ?? { name: 'dashboard' })
   } catch (e) {
     errors.value = e.fieldErrors ?? {}
-    message.value = Object.keys(errors.value).length ? '' : (e.userMessage ?? 'تعذّر تسجيل الدخول.')
+    message.value = Object.keys(errors.value).length ? '' : (e.userMessage ?? t('تعذّر تسجيل الدخول.'))
   }
 }
 </script>
@@ -70,10 +71,10 @@ async function submit() {
     <header class="admin-login__top">
       <span v-if="isDev" class="admin-login__env">
         <span class="admin-login__dot" aria-hidden="true" />
-        بيئة التطوير
+        {{ t('بيئة التطوير') }}
       </span>
       <a :href="siteHome" class="admin-login__site">
-        الموقع العام
+        {{ t('الموقع العام') }}
         <BaseIcon name="external" :size="14" />
       </a>
     </header>
@@ -90,17 +91,20 @@ async function submit() {
         <span class="admin-login__mark"><img src="/logo.svg" alt="" width="34" height="34" /></span>
         <div>
           <p class="font-logo font-extrabold text-2xl text-sand-900 leading-tight">{{ ui.brand }}</p>
-          <p class="text-sm text-clay-600 leading-tight">لوحة الإدارة</p>
+          <p class="text-sm text-clay-600 leading-tight">{{ t('لوحة الإدارة') }}</p>
         </div>
+        <button type="button" class="btn btn-ghost !py-1 !px-2.5 text-sm ms-auto" :lang="isAr ? 'en' : 'ar'" @click="setLocale(isAr ? 'en' : 'ar')">
+          <BaseIcon name="globe" :size="15" /> {{ isAr ? 'English' : 'العربية' }}
+        </button>
       </div>
 
       <section class="admin-login__card" aria-labelledby="loginTitle">
-        <h1 id="loginTitle" class="text-2xl mb-1">تسجيل الدخول</h1>
-        <p class="text-sm text-sand-500 mb-7">لفريق العمل فقط: المدير والمحاسب والمشرف الميداني.</p>
+        <h1 id="loginTitle" class="text-2xl mb-1">{{ t('تسجيل الدخول') }}</h1>
+        <p class="text-sm text-sand-500 mb-7">{{ t('لفريق العمل فقط: المدير والمحاسب والمشرف الميداني.') }}</p>
 
         <form novalidate class="flex flex-col gap-5" @submit.prevent="submit">
           <div>
-            <label class="block text-sm font-medium mb-1.5" for="email">البريد الإلكتروني</label>
+            <label class="block text-sm font-medium mb-1.5" for="email">{{ t('البريد الإلكتروني') }}</label>
             <input
               id="email" v-model="form.email" type="email" class="input admin-login__input"
               autocomplete="email" inputmode="email" required
@@ -113,7 +117,7 @@ async function submit() {
           </div>
 
           <div>
-            <label class="block text-sm font-medium mb-1.5" for="password">كلمة المرور</label>
+            <label class="block text-sm font-medium mb-1.5" for="password">{{ t('كلمة المرور') }}</label>
             <div class="relative">
               <input
                 id="password" v-model="form.password"
@@ -125,7 +129,7 @@ async function submit() {
                 type="button"
                 class="absolute top-1/2 -translate-y-1/2 text-sand-400 hover:text-sand-700"
                 style="inset-inline-end: 0.85rem"
-                :aria-label="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                :aria-label="showPassword ? t('إخفاء كلمة المرور') : t('إظهار كلمة المرور')"
                 @click="showPassword = !showPassword"
               >
                 <BaseIcon name="eye" :size="17" />
@@ -139,29 +143,29 @@ async function submit() {
           <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.remember" type="checkbox" class="accent-clay-600 size-4" />
-              تذكّرني
+              {{ t('تذكّرني') }}
             </label>
-            <span class="text-sand-500">نسيت كلمة المرور؟ راجع مدير النظام</span>
+            <span class="text-sand-500">{{ t('نسيت كلمة المرور؟ راجع مدير النظام') }}</span>
           </div>
 
           <p v-if="message" class="text-sm text-rose-700" role="alert">{{ message }}</p>
           <p v-else-if="auth.offline" class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="status">
-            لا اتصال بالخادم الآن. تأكد من تشغيله ثم أعد المحاولة.
+            {{ t('لا اتصال بالخادم الآن. تأكد من تشغيله ثم أعد المحاولة.') }}
           </p>
           <p v-if="sponsorAccount" class="text-sm text-rose-700" role="alert">
-            هذا حساب كافل، والدخول به من موقع الكفلاء.
-            <a :href="siteLogin" class="font-semibold underline">افتح صفحة دخول الكفلاء</a>
+            {{ t('هذا حساب كافل، والدخول به من موقع الكفلاء.') }}
+            <a :href="siteLogin" class="font-semibold underline">{{ t('افتح صفحة دخول الكفلاء') }}</a>
           </p>
 
           <button class="btn btn-primary admin-login__submit" type="submit" :disabled="auth.loading">
             <BaseIcon v-if="auth.loading" name="loader" :size="16" class="animate-spin" />
-            {{ auth.loading ? 'جارٍ التحقق…' : 'دخول' }}
+            {{ auth.loading ? t('جارٍ التحقق…') : t('دخول') }}
           </button>
         </form>
 
         <!-- التطوير وحده: حسابات تجريبية تملأ النموذج بنقرة -->
         <div v-if="isDev" class="admin-login__demo">
-          <p class="text-xs text-sand-500 mb-2">دخول سريع للتجربة (كلمة المرور <span class="num">password</span>)</p>
+          <p class="text-xs text-sand-500 mb-2">{{ t('دخول سريع للتجربة (كلمة المرور {pw})', { pw: 'password' }) }}</p>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="a in demoAccounts" :key="a.email" type="button"
@@ -175,7 +179,7 @@ async function submit() {
 
       <p class="admin-login__note">
         <BaseIcon name="shield" :size="15" />
-        كل دخول وإجراء يُسجَّل في سجل النشاط، والجلسة تنتهي بعد ساعتين بلا نشاط.
+        {{ t('كل دخول وإجراء يُسجَّل في سجل النشاط، والجلسة تنتهي بعد ساعتين بلا نشاط.') }}
       </p>
     </main>
   </div>

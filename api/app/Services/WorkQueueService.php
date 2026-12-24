@@ -47,8 +47,8 @@ class WorkQueueService
             $tasks[] = $this->task(
                 'orphans_verify',
                 $inCountry(Orphan::where('status', OrphanStatus::PendingVerification))->count(),
-                'ملفات بانتظار التوثيق',
-                'راجع المستندات ووثّق الملف ليُنشر على الموقع.',
+                __('ملفات بانتظار التوثيق'),
+                __('راجع المستندات ووثّق الملف ليُنشر على الموقع.'),
                 '/orphans', ['status' => OrphanStatus::PendingVerification->value],
             );
         }
@@ -58,8 +58,8 @@ class WorkQueueService
             $tasks[] = $this->task(
                 'documents_verify',
                 $inCountry(OrphanDocument::whereNull('verified_at')->whereNull('rejected_at'), 'orphan.family')->count(),
-                'مستندات بانتظار التحقق',
-                'لا يُوثَّق ملف قبل التحقق من مستنداته.',
+                __('مستندات بانتظار التحقق'),
+                __('لا يُوثَّق ملف قبل التحقق من مستنداته.'),
                 '/documents', [],
             );
         }
@@ -68,8 +68,8 @@ class WorkQueueService
             $tasks[] = $this->task(
                 'reports_approve',
                 $inCountry(Report::where('status', ReportStatus::Submitted), 'orphan.family')->count(),
-                'تقارير بانتظار اعتمادك',
-                'أرسلها المشرفون الميدانيون للمراجعة.',
+                __('تقارير بانتظار اعتمادك'),
+                __('أرسلها المشرفون الميدانيون للمراجعة.'),
                 '/reports', ['status' => ReportStatus::Submitted->value],
             );
         }
@@ -78,8 +78,8 @@ class WorkQueueService
             $tasks[] = $this->task(
                 'reports_publish',
                 $inCountry(Report::where('status', ReportStatus::Approved), 'orphan.family')->count(),
-                'تقارير معتمدة لم تُنشر',
-                'لن يراها الكافل قبل نشرها.',
+                __('تقارير معتمدة لم تُنشر'),
+                __('لن يراها الكافل قبل نشرها.'),
                 '/reports', ['status' => ReportStatus::Approved->value],
             );
         }
@@ -88,8 +88,8 @@ class WorkQueueService
             $tasks[] = $this->task(
                 'messages_review',
                 Message::where('status', MessageStatus::PendingReview)->count(),
-                'رسائل بانتظار المراجعة',
-                'لا تصل رسالة إلى الطفل قبل مراجعتها.',
+                __('رسائل بانتظار المراجعة'),
+                __('لا تصل رسالة إلى الطفل قبل مراجعتها.'),
                 '/messages', [],
             );
         }
@@ -101,8 +101,8 @@ class WorkQueueService
                 Disbursement::whereNull('approved_at')
                     ->where(fn ($q) => $q->whereNull('recorded_by')->orWhere('recorded_by', '!=', $user->id))
                     ->count(),
-                'صرف بانتظار اعتمادك',
-                'سجّله غيرك، ولا يُحسب في الشفافية قبل اعتماده.',
+                __('صرف بانتظار اعتمادك'),
+                __('سجّله غيرك، ولا يُحسب في الشفافية قبل اعتماده.'),
                 '/disbursements', ['status' => 'pending'],
             );
         }
@@ -113,8 +113,8 @@ class WorkQueueService
                 Payment::where('status', PaymentStatus::Failed)
                     ->where('created_at', '>=', now()->startOfMonth())
                     ->count(),
-                'دفعات فشلت هذا الشهر',
-                'تواصل مع الكافل قبل أن تنقطع الكفالة.',
+                __('دفعات فشلت هذا الشهر'),
+                __('تواصل مع الكافل قبل أن تنقطع الكفالة.'),
                 '/payments', ['status' => PaymentStatus::Failed->value],
                 urgent: true,
             );
@@ -125,8 +125,8 @@ class WorkQueueService
                     Sponsorship::active()
                         ->whereBetween('next_due_at', [now()->toDateString(), now()->addDays(7)->toDateString()])
                         ->count(),
-                    'أقساط مستحقة خلال 7 أيام',
-                    'للمتابعة قبل موعد الخصم.',
+                    __('أقساط مستحقة خلال 7 أيام'),
+                    __('للمتابعة قبل موعد الخصم.'),
                     '/sponsorships', ['due_soon' => 1],
                 );
             }
@@ -136,8 +136,8 @@ class WorkQueueService
             $tasks[] = $this->task(
                 'contacts_open',
                 ContactMessage::open()->count(),
-                'رسائل تواصل لم يُرد عليها',
-                'وعدنا بالرد خلال 72 ساعة.',
+                __('رسائل تواصل لم يُرد عليها'),
+                __('وعدنا بالرد خلال 72 ساعة.'),
                 '/contacts', [],
             );
         }
@@ -147,8 +147,8 @@ class WorkQueueService
                 'visits_overdue',
                 // بتعريف خطة الزيارات نفسه: ملفٌ مغلق لا يُزار فلا يُعدّ متأخراً
                 $inCountry(FieldVisit::overdue()->whereHas('orphan', fn ($o) => $o->whereIn('status', [OrphanStatus::Active, OrphanStatus::FullyFunded, OrphanStatus::PendingVerification])), 'orphan.family')->count(),
-                'زيارات ميدانية متأخرة',
-                'تجاوزت موعد الزيارة القادمة.',
+                __('زيارات ميدانية متأخرة'),
+                __('تجاوزت موعد الزيارة القادمة.'),
                 '/visits', ['bucket' => 'overdue'],
                 urgent: true,
             );
@@ -161,8 +161,8 @@ class WorkQueueService
                     ->where('supervisor_id', $user->id)
                     ->whereNotNull('returned_at')
                     ->count(),
-                'تقارير أُرجعت إليك للتعديل',
-                'اقرأ ملاحظة المراجع، عدّل، ثم أرسل من جديد.',
+                __('تقارير أُرجعت إليك للتعديل'),
+                __('اقرأ ملاحظة المراجع، عدّل، ثم أرسل من جديد.'),
                 '/reports', ['status' => ReportStatus::Draft->value, 'returned' => 1],
                 urgent: true,
             );
@@ -171,8 +171,8 @@ class WorkQueueService
                 'reports_drafts',
                 // المُرجَعة لها مهمتها أعلاه، فلا تُعدّ مرتين
                 Report::where('status', ReportStatus::Draft)->where('supervisor_id', $user->id)->whereNull('returned_at')->count(),
-                'مسوّدات تقارير لم تُرسلها',
-                'أرسلها للاعتماد كي تصل الكافل.',
+                __('مسوّدات تقارير لم تُرسلها'),
+                __('أرسلها للاعتماد كي تصل الكافل.'),
                 '/reports', ['status' => ReportStatus::Draft->value],
             );
         }
@@ -182,8 +182,8 @@ class WorkQueueService
             $tasks[] = $this->task(
                 'orphans_urgent',
                 $inCountry(Orphan::urgentUnfunded()->where('status', OrphanStatus::Active))->count(),
-                'حالات عاجلة بلا تمويل في بلدك',
-                'تأكد من اكتمال ملفاتها وصورها.',
+                __('حالات عاجلة بلا تمويل في بلدك'),
+                __('تأكد من اكتمال ملفاتها وصورها.'),
                 '/orphans', ['urgent' => 1, 'unfunded' => 1],
                 urgent: true,
             );

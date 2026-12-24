@@ -110,12 +110,12 @@ class MessageController extends Controller
             ->where('status', MessageStatus::Approved)
             ->update(['status' => MessageStatus::Delivered]);
 
-        abort_if($affected === 0, 409, 'لا تُسجَّل «وصلت» إلا لرسالة معتمدة لم تُسلَّم بعد.');
+        abort_if($affected === 0, 409, __('لا تُسجَّل «وصلت» إلا لرسالة معتمدة لم تُسلَّم بعد.'));
 
         activity()->performedOn($message)->causedBy($request->user())->event('delivered')->log('سلّم رسالة للطفل');
 
         return response()->json([
-            'message' => 'سُجّل وصول الرسالة للطفل.',
+            'message' => __('سُجّل وصول الرسالة للطفل.'),
             'data' => new MessageResource($message->fresh()),
         ]);
     }
@@ -128,7 +128,7 @@ class MessageController extends Controller
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'reason' => ['required_if:decision,reject', 'nullable', 'string', 'max:255'],
         ], [
-            'reason.required_if' => 'اذكر سبب الرفض — يراه الكافل ليعرف ما ينبغي تعديله.',
+            'reason.required_if' => __('اذكر سبب الرفض — يراه الكافل ليعرف ما ينبغي تعديله.'),
         ]);
 
         /*
@@ -148,14 +148,14 @@ class MessageController extends Controller
                 'reviewed_at' => now(),
             ]);
 
-        abort_if($affected === 0, 409, 'رُوجعت هذه الرسالة من قبل.');
+        abort_if($affected === 0, 409, __('رُوجعت هذه الرسالة من قبل.'));
 
         activity()->performedOn($message)->causedBy($request->user())->event('reviewed')
             ->withProperties(['decision' => $decision->value, 'reason' => $validated['reason'] ?? null])
             ->log($decision === MessageStatus::Approved ? 'اعتمد رسالة' : 'رفض رسالة');
 
         return response()->json([
-            'message' => $validated['decision'] === 'approve' ? 'اعتُمدت الرسالة.' : 'رُفضت الرسالة.',
+            'message' => $validated['decision'] === 'approve' ? __('اعتُمدت الرسالة.') : __('رُفضت الرسالة.'),
             'data' => new MessageResource($message->fresh()),
         ]);
     }

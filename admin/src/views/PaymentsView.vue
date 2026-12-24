@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { money, date, dateTime, num, EMPTY } from '@/utils/format'
 import { saveBlob } from '@/utils/download'
+import { t, plural, intl } from '@/i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import StatusTabs from '@/components/StatusTabs.vue'
@@ -27,18 +28,18 @@ const DEFAULTS = { q: '', status: '', method: '', from: '', to: '', unrecovered:
 const { items, meta, loading, filters, reset, load, error } = useResource(admin.payments.list, DEFAULTS)
 
 const STATUSES = [
-  { value: 'succeeded', label: 'مكتملة' },
-  { value: 'failed', label: 'فاشلة' },
-  { value: 'refunded', label: 'مُستردّة' },
-  { value: 'pending', label: 'معلّقة', rare: true },
+  { value: 'succeeded', label: t('مكتملة') },
+  { value: 'failed', label: t('فاشلة') },
+  { value: 'refunded', label: t('مُستردّة') },
+  { value: 'pending', label: t('معلّقة'), rare: true },
 ]
 
 const columns = [
-  { key: 'amount', label: 'الدفعة', sortable: true, sortKey: 'amount_base' },
-  { key: 'parties', label: 'الكافل والطفل' },
-  { key: 'method', label: 'الوسيلة' },
-  { key: 'date', label: 'التاريخ', sortable: true },
-  { key: 'status', label: 'الحالة' },
+  { key: 'amount', label: t('الدفعة'), sortable: true, sortKey: 'amount_base' },
+  { key: 'parties', label: t('الكافل والطفل') },
+  { key: 'method', label: t('الوسيلة') },
+  { key: 'date', label: t('التاريخ'), sortable: true },
+  { key: 'status', label: t('الحالة') },
 ]
 
 function onSort(key) {
@@ -59,7 +60,7 @@ async function exportCsv() {
     const params = Object.fromEntries(Object.entries(filters).filter(([k, v]) => v !== '' && v !== false && !['page', 'sort', 'dir'].includes(k)))
     saveBlob(await admin.payments.export(params), 'payments.csv')
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر التصدير.')
+    ui.error(e.userMessage ?? t('تعذّر التصدير.'))
   } finally {
     exporting.value = false
   }
@@ -82,11 +83,11 @@ const viewing = ref(null)
 
 async function refund(row) {
   const answer = await confirmDialog({
-    title: `استرداد الدفعة ${row.reference_code}`,
-    message: `يُردّ ${money(row.amount, row.currency)} للكافل، ويُسجَّل الاسترداد في السجل المالي. لا يُتراجع عنه.`,
+    title: t('استرداد الدفعة {ref}', { ref: row.reference_code }),
+    message: t('يُردّ {amount} للكافل، ويُسجَّل الاسترداد في السجل المالي. لا يُتراجع عنه.', { amount: money(row.amount, row.currency) }),
     reason: 'required',
-    reasonLabel: 'سبب الاسترداد',
-    confirmLabel: 'سجّل الاسترداد',
+    reasonLabel: t('سبب الاسترداد'),
+    confirmLabel: t('سجّل الاسترداد'),
     danger: true,
   })
   if (!answer) return
@@ -94,31 +95,31 @@ async function refund(row) {
   busyId.value = row.id
   try {
     const { data } = await admin.payments.refund(row.id, answer.reason)
-    ui.success(data.message ?? 'سُجّل الاسترداد.')
+    ui.success(data.message ?? t('سُجّل الاسترداد.'))
     viewing.value = null
     await load()
   } catch (e) {
-    ui.error(e.fieldErrors?.reason?.[0] ?? e.userMessage ?? 'تعذّر الاسترداد.')
+    ui.error(e.fieldErrors?.reason?.[0] ?? e.userMessage ?? t('تعذّر الاسترداد.'))
   } finally {
     busyId.value = null
   }
 }
 
-const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute: '2-digit' }).format(new Date(v)) : '')
+const time = (v) => (v ? new Intl.DateTimeFormat(intl, { hour: '2-digit', minute: '2-digit' }).format(new Date(v)) : '')
 </script>
 
 <template>
   <div>
     <NewArrivalsBar @refresh="load" />
-    <PageHeader title="المدفوعات" :subtitle="loading && !meta.total ? 'جارٍ التحميل…' : `${num(meta.all_count ?? meta.total ?? 0)} دفعة`">
+    <PageHeader :title="t('المدفوعات')" :subtitle="loading && !meta.total ? t('جارٍ التحميل…') : plural(meta.all_count ?? meta.total ?? 0, { ar: { one: '{n} دفعة', other: '{n} دفعة' }, en: { one: '1 payment', other: '{n} payments' } })">
       <template #actions>
         <button class="btn btn-outline" type="button" :disabled="exporting || !meta.total" @click="exportCsv">
           <BaseIcon :name="exporting ? 'loader' : 'download'" :size="16" :class="exporting ? 'animate-spin' : ''" />
-          تصدير
+          {{ t('تصدير') }}
         </button>
         <button v-if="auth.can('payments.record')" class="btn btn-primary" type="button" @click="formOpen = true">
           <BaseIcon name="plus" :size="16" />
-          دفعة يدوية
+          {{ t('دفعة يدوية') }}
         </button>
       </template>
     </PageHeader>
@@ -127,49 +128,49 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
       ملخّص الفترة في سطرٍ واحد من الأرقام لا بطاقات: ما حُصّل وما فشل وما
       استُرد ونسبة النجاح، تحت الفلاتر نفسها. و«لم تُستدرك» رابطٌ لما يحتاج اتصالاً.
     -->
-    <section class="card mb-4 grid grid-cols-2 lg:grid-cols-4 divide-sand-100 lg:divide-x lg:divide-x-reverse" aria-label="ملخّص الفترة">
+    <section class="card mb-4 grid grid-cols-2 lg:grid-cols-4 divide-sand-100 lg:divide-x lg:rtl:divide-x-reverse" :aria-label="t('ملخّص الفترة')">
       <div class="p-4">
-        <p class="text-xs text-sand-500">المحصّل</p>
+        <p class="text-xs text-sand-500">{{ t('المحصّل') }}</p>
         <p class="num text-xl font-bold text-sand-900 mt-0.5">{{ money(meta.settled_amount ?? 0) }}</p>
-        <p class="text-xs text-sand-500"><span class="num">{{ num(meta.settled_count ?? 0) }}</span> دفعة مكتملة</p>
+        <p class="text-xs text-sand-500">{{ plural(meta.settled_count ?? 0, { ar: { one: '{n} دفعة مكتملة', other: '{n} دفعة مكتملة' }, en: { one: '1 completed payment', other: '{n} completed payments' } }) }}</p>
       </div>
       <div class="p-4">
-        <p class="text-xs text-sand-500">فاشلة</p>
+        <p class="text-xs text-sand-500">{{ t('فاشلة') }}</p>
         <p class="num text-xl font-bold mt-0.5" :class="meta.failed_count ? 'text-rose-700' : 'text-sand-900'">{{ num(meta.failed_count ?? 0) }}</p>
         <button
           v-if="meta.unrecovered_count" type="button" class="block text-xs text-rose-700 hover:underline"
           @click="filters.unrecovered = true; filters.status = ''"
-        ><span class="num">{{ num(meta.unrecovered_count) }}</span> لم تُستدرك بعد</button>
-        <p v-else class="text-xs text-sand-500">كلها استُدركت</p>
+        >{{ t('{n} لم تُستدرك بعد', { n: num(meta.unrecovered_count) }) }}</button>
+        <p v-else class="text-xs text-sand-500">{{ t('كلها استُدركت') }}</p>
       </div>
       <div class="p-4">
-        <p class="text-xs text-sand-500">مُستردّة</p>
+        <p class="text-xs text-sand-500">{{ t('مُستردّة') }}</p>
         <p class="num text-xl font-bold text-sand-900 mt-0.5">{{ money(meta.refunded_amount ?? 0) }}</p>
-        <p class="text-xs text-sand-500"><span class="num">{{ num(meta.refunded_count ?? 0) }}</span> دفعة</p>
+        <p class="text-xs text-sand-500">{{ plural(meta.refunded_count ?? 0, { ar: { one: '{n} دفعة', other: '{n} دفعة' }, en: { one: '1 payment', other: '{n} payments' } }) }}</p>
       </div>
       <div class="p-4">
-        <p class="text-xs text-sand-500">نسبة نجاح الدفع</p>
+        <p class="text-xs text-sand-500">{{ t('نسبة نجاح الدفع') }}</p>
         <p class="num text-xl font-bold text-sand-900 mt-0.5">{{ meta.success_rate === null || meta.success_rate === undefined ? EMPTY : `${meta.success_rate}%` }}</p>
-        <p class="text-xs text-sand-500">من كل المحاولات</p>
+        <p class="text-xs text-sand-500">{{ t('من كل المحاولات') }}</p>
       </div>
     </section>
 
     <StatusTabs
       v-model="filters.status" :options="STATUSES"
-      :counts="meta.status_counts ?? {}" :total="meta.all_count ?? null" label="حالة الدفعة"
+      :counts="meta.status_counts ?? {}" :total="meta.all_count ?? null" :label="t('حالة الدفعة')"
     />
 
-    <FilterBar v-model:search="filters.q" search-placeholder="مرجع، إيصال، رقم حوالة، اسم، أو رمز كافل…" :dirty="dirty" @reset="resetAll">
+    <FilterBar v-model:search="filters.q" :search-placeholder="t('مرجع، إيصال، رقم حوالة، اسم، أو رمز كافل…')" :dirty="dirty" @reset="resetAll">
       <PeriodSelect ref="period" v-model:from="filters.from" v-model:to="filters.to" />
-      <select v-model="filters.method" class="input !w-auto text-sm" aria-label="الوسيلة">
-        <option value="">كل الوسائل</option>
-        <option value="card">بطاقة</option>
+      <select v-model="filters.method" class="input !w-auto text-sm" :aria-label="t('الوسيلة')">
+        <option value="">{{ t('كل الوسائل') }}</option>
+        <option value="card">{{ t('بطاقة') }}</option>
         <option value="apple_pay">Apple Pay</option>
-        <option value="bank_transfer">تحويل بنكي</option>
-        <option value="cash">نقداً</option>
+        <option value="bank_transfer">{{ t('تحويل بنكي') }}</option>
+        <option value="cash">{{ t('نقداً') }}</option>
       </select>
       <button type="button" class="chip" :aria-pressed="filters.unrecovered" @click="filters.unrecovered = !filters.unrecovered">
-        <BaseIcon name="alert" :size="14" /> فشلت ولم تُستدرك
+        <BaseIcon name="alert" :size="14" /> {{ t('فشلت ولم تُستدرك') }}
         <span v-if="meta.unrecovered_count" class="chip__count">{{ num(meta.unrecovered_count) }}</span>
       </button>
     </FilterBar>
@@ -177,7 +178,7 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
     <DataTable
       :error="error" :columns="columns" :rows="items" :loading="loading"
       :sort="filters.sort" :dir="filters.dir" @sort="onSort"
-      :empty-text="dirty ? 'لا دفعات تطابق هذه الفلاتر.' : 'لا دفعات بعد.'"
+      :empty-text="dirty ? t('لا دفعات تطابق هذه الفلاتر.') : t('لا دفعات بعد.')"
       clickable @retry="load" @row-click="viewing = $event"
     >
       <template #amount="{ row }">
@@ -192,7 +193,7 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
           {{ row.sponsor.name ?? row.sponsor.sponsor_code }}
         </RouterLink>
         <span class="block text-xs text-sand-500">
-          كفالة <RouterLink v-if="row.sponsorship?.orphan" :to="`/orphans/${row.sponsorship.orphan.id}`" class="hover:text-clay-700" @click.stop>{{ row.sponsorship.orphan.name }}</RouterLink>
+          {{ t('كفالة') }} <RouterLink v-if="row.sponsorship?.orphan" :to="`/orphans/${row.sponsorship.orphan.id}`" class="hover:text-clay-700" @click.stop>{{ row.sponsorship.orphan.name }}</RouterLink>
         </span>
       </template>
 
@@ -204,7 +205,7 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
       <!-- الفاشلة لا تاريخ دفع لها، فتاريخ المحاولة -->
       <template #date="{ row }">
         <span class="text-sm">{{ date(row.paid_at ?? row.created_at) }}</span>
-        <span class="block text-xs text-sand-500">{{ row.paid_at ? time(row.paid_at) : 'تاريخ المحاولة' }}</span>
+        <span class="block text-xs text-sand-500">{{ row.paid_at ? time(row.paid_at) : t('تاريخ المحاولة') }}</span>
       </template>
 
       <template #status="{ row }">
@@ -213,7 +214,7 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
       </template>
 
       <template #empty-action>
-        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="resetAll">مسح الفلاتر</button>
+        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="resetAll">{{ t('مسح الفلاتر') }}</button>
       </template>
     </DataTable>
 
@@ -227,8 +228,8 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
     -->
     <FormModal
       :open="viewing !== null" wide
-      :title="viewing ? `دفعة ${money(viewing.amount, viewing.currency)}` : 'الدفعة'"
-      :subtitle="viewing ? `${viewing.reference_code}${viewing.receipt_number ? ` · إيصال ${viewing.receipt_number}` : ''}` : ''"
+      :title="viewing ? t('دفعة {amount}', { amount: money(viewing.amount, viewing.currency) }) : t('الدفعة')"
+      :subtitle="viewing ? `${viewing.reference_code}${viewing.receipt_number ? ` · ${t('إيصال {n}', { n: viewing.receipt_number })}` : ''}` : ''"
       @close="viewing = null"
     >
       <template v-if="viewing">
@@ -238,28 +239,28 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
         </div>
 
         <dl class="grid sm:grid-cols-3 gap-x-5 gap-y-4 text-sm">
-          <div><dt class="text-xs text-sand-500">الكافل</dt>
+          <div><dt class="text-xs text-sand-500">{{ t('الكافل') }}</dt>
             <dd><RouterLink v-if="viewing.sponsor" :to="`/sponsors/${viewing.sponsor.id}`" class="text-clay-700 hover:underline">{{ viewing.sponsor.name ?? viewing.sponsor.sponsor_code }}</RouterLink><template v-else>{{ EMPTY }}</template></dd>
           </div>
-          <div><dt class="text-xs text-sand-500">الطفل</dt>
+          <div><dt class="text-xs text-sand-500">{{ t('الطفل') }}</dt>
             <dd><RouterLink v-if="viewing.sponsorship?.orphan" :to="`/orphans/${viewing.sponsorship.orphan.id}`" class="text-clay-700 hover:underline">{{ viewing.sponsorship.orphan.name }}</RouterLink><template v-else>{{ EMPTY }}</template></dd>
           </div>
-          <div><dt class="text-xs text-sand-500">الكفالة</dt>
+          <div><dt class="text-xs text-sand-500">{{ t('الكفالة') }}</dt>
             <dd><RouterLink v-if="viewing.sponsorship" :to="`/sponsorships?open=${viewing.sponsorship.id}`" class="num text-clay-700 hover:underline">{{ viewing.sponsorship.reference_code }}</RouterLink><template v-else>{{ EMPTY }}</template></dd>
           </div>
           <div>
-            <dt class="text-xs text-sand-500">المبلغ</dt>
+            <dt class="text-xs text-sand-500">{{ t('المبلغ') }}</dt>
             <dd class="num font-medium">{{ money(viewing.amount, viewing.currency) }}</dd>
             <dd v-if="viewing.currency !== 'USD'" class="text-xs text-sand-500 num">≈ {{ money(viewing.amount_base) }}</dd>
           </div>
-          <div><dt class="text-xs text-sand-500">الوسيلة</dt><dd>{{ viewing.method_label }} <span v-if="viewing.card" class="num text-sand-500">{{ viewing.card }}</span></dd></div>
-          <div><dt class="text-xs text-sand-500">رقم الحوالة أو مرجع البوابة</dt><dd class="num" dir="ltr">{{ viewing.gateway_reference ?? EMPTY }}</dd></div>
-          <div><dt class="text-xs text-sand-500">{{ viewing.paid_at ? 'تاريخ الدفع' : 'تاريخ المحاولة' }}</dt><dd>{{ dateTime(viewing.paid_at ?? viewing.created_at) }}</dd></div>
-          <div v-if="viewing.receipt_number"><dt class="text-xs text-sand-500">الإيصال</dt><dd class="num">{{ viewing.receipt_number }}</dd></div>
+          <div><dt class="text-xs text-sand-500">{{ t('الوسيلة') }}</dt><dd>{{ viewing.method_label }} <span v-if="viewing.card" class="num text-sand-500">{{ viewing.card }}</span></dd></div>
+          <div><dt class="text-xs text-sand-500">{{ t('رقم الحوالة أو مرجع البوابة') }}</dt><dd class="num" dir="ltr">{{ viewing.gateway_reference ?? EMPTY }}</dd></div>
+          <div><dt class="text-xs text-sand-500">{{ viewing.paid_at ? t('تاريخ الدفع') : t('تاريخ المحاولة') }}</dt><dd>{{ dateTime(viewing.paid_at ?? viewing.created_at) }}</dd></div>
+          <div v-if="viewing.receipt_number"><dt class="text-xs text-sand-500">{{ t('الإيصال') }}</dt><dd class="num">{{ viewing.receipt_number }}</dd></div>
         </dl>
 
         <p v-if="viewing.refunded_at" class="text-sm bg-sand-50 rounded-lg px-3 py-2 text-sand-700">
-          استُردّت في {{ dateTime(viewing.refunded_at) }}<template v-if="viewing.refund_reason">: {{ viewing.refund_reason }}</template>
+          {{ t('استُردّت في {date}', { date: dateTime(viewing.refunded_at) }) }}<template v-if="viewing.refund_reason">: {{ viewing.refund_reason }}</template>
         </p>
       </template>
 
@@ -270,9 +271,9 @@ const time = (v) => (v ? new Intl.DateTimeFormat('ar', { hour: '2-digit', minute
           class="btn btn-outline text-rose-700 me-auto" type="button"
           :disabled="busyId === viewing.id" @click="refund(viewing)"
         >
-          <BaseIcon name="undo" :size="15" /> استرداد
+          <BaseIcon name="undo" :size="15" /> {{ t('استرداد') }}
         </button>
-        <button class="btn btn-primary" type="button" @click="close">إغلاق</button>
+        <button class="btn btn-primary" type="button" @click="close">{{ t('إغلاق') }}</button>
       </template>
     </FormModal>
   </div>

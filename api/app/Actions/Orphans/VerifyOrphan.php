@@ -41,10 +41,10 @@ class VerifyOrphan
 
         if ($missing !== []) {
             throw ValidationException::withMessages([
-                'documents' => 'ينقص الملف: '.implode('، ', array_map(
+                'documents' => __('ينقص الملف: :items', ['items' => implode(__('، '), array_map(
                     static fn (DocumentType $t): string => $t->label(),
                     $missing,
-                )),
+                ))]),
             ]);
         }
 

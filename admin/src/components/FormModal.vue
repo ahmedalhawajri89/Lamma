@@ -16,6 +16,7 @@
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import BaseIcon from './BaseIcon.vue'
 import { confirmDialog, confirmState } from '@/composables/useConfirm'
+import { t } from '@/i18n'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -83,9 +84,9 @@ async function attemptClose() {
 
   if (props.dirty) {
     const ok = await confirmDialog({
-      title: 'تعديلات غير محفوظة',
-      message: 'ما كتبته في هذه النافذة لم يُحفظ بعد، ويضيع إن أغلقتها.',
-      confirmLabel: 'أغلق دون حفظ',
+      title: t('تعديلات غير محفوظة'),
+      message: t('ما كتبته في هذه النافذة لم يُحفظ بعد، ويضيع إن أغلقتها.'),
+      confirmLabel: t('أغلق دون حفظ'),
       danger: true,
     })
     if (!ok) return
@@ -147,7 +148,7 @@ onBeforeUnmount(() => {
 
             <button
               class="btn btn-ghost -m-1.5 p-1.5" type="button"
-              :disabled="busy" aria-label="إغلاق" @click="attemptClose"
+              :disabled="busy" :aria-label="t('إغلاق')" @click="attemptClose"
             >
               <BaseIcon name="close" :size="18" />
             </button>
@@ -163,11 +164,11 @@ onBeforeUnmount(() => {
               <!-- `close` يمرّ بفحص التعديلات غير المحفوظة؛ زرّ إلغاء يُطلق `close` مباشرة يتجاوزه -->
               <slot name="actions" :close="attemptClose">
                 <button class="btn btn-outline" type="button" :disabled="busy" @click="attemptClose">
-                  إلغاء
+                  {{ t('إلغاء') }}
                 </button>
                 <button class="btn btn-primary" type="submit" :disabled="busy">
                   <BaseIcon v-if="busy" name="loader" :size="15" class="animate-spin" />
-                  {{ busy ? 'جارٍ الحفظ…' : 'حفظ' }}
+                  {{ busy ? t('جارٍ الحفظ…') : t('حفظ') }}
                 </button>
               </slot>
             </footer>

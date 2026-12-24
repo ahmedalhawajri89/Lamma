@@ -18,6 +18,7 @@ use App\Services\SinceLastVisitService;
 use App\Services\SupervisorDashboardService;
 use App\Services\TransparencyService;
 use App\Services\WorkQueueService;
+use App\Support\Locale;
 use App\Support\StaffScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -125,9 +126,9 @@ class DashboardController extends Controller
         return [
             'role' => $role?->value,
             'role_label' => $role?->label(),
-            'country' => $scope->countryId ? Country::whereKey($scope->countryId)->value('name_ar') : null,
+            'country' => $scope->countryId ? (($c = Country::whereKey($scope->countryId)->first(['name_ar', 'name_en'])) ? Locale::pick($c->name_ar, $c->name_en) : null) : null,
             // موظف الجمعية يرى اسم جمعيته فوق لوحته
-            'association' => $scope->associationId ? $user->staffProfile?->association?->name_ar : null,
+            'association' => $scope->associationId ? $user->staffProfile?->association?->displayName() : null,
         ];
     }
 

@@ -13,6 +13,7 @@ import { confirmState } from '@/composables/useConfirm'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { money, date, dateTime, relative, EMPTY } from '@/utils/format'
+import { t } from '@/i18n'
 import BaseIcon from './BaseIcon.vue'
 
 const props = defineProps({
@@ -47,7 +48,7 @@ async function approve() {
   const next = nextPending.value
   try {
     await admin.disbursements.approve(d.value.id)
-    ui.success('اعتُمد الصرف، وصار جزءاً من أرقام الشفافية المنشورة.')
+    ui.success(t('اعتُمد الصرف، وصار جزءاً من أرقام الشفافية المنشورة.'))
     emit('approved', { id: d.value.id, next })
   } catch (e) {
     ui.error(e.userMessage)
@@ -75,7 +76,7 @@ async function showReceipt() {
     receiptType.value = data.type
     receiptUrl.value = URL.createObjectURL(data)
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر فتح الإيصال.')
+    ui.error(e.userMessage ?? t('تعذّر فتح الإيصال.'))
   } finally {
     receiptLoading.value = false
   }
@@ -116,11 +117,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
       <header class="flex items-start gap-3 p-5 border-b border-sand-200">
         <span class="size-10 rounded-lg shrink-0" :style="{ background: d.category?.color }" aria-hidden="true" />
         <div class="flex-1 min-w-0">
-          <p class="text-xs text-sand-500">{{ d.category?.name }}<template v-if="d.category?.is_overhead"> · تشغيل</template></p>
+          <p class="text-xs text-sand-500">{{ d.category?.name }}<template v-if="d.category?.is_overhead"> · {{ t('تشغيل') }}</template></p>
           <h2 id="disTitle" class="text-xl font-bold text-sand-900 num">{{ money(d.amount, d.currency) }}</h2>
-          <p v-if="d.currency && d.currency !== 'USD'" class="text-xs text-sand-500"><span class="num">≈ {{ money(d.amount_base) }}</span> بسعر <span class="num">{{ d.fx_rate }}</span></p>
+          <p v-if="d.currency && d.currency !== 'USD'" class="text-xs text-sand-500"><span class="num">≈ {{ money(d.amount_base) }}</span> {{ t('بسعر {rate}', { rate: d.fx_rate }) }}</p>
         </div>
-        <button class="btn btn-ghost !p-2" type="button" aria-label="إغلاق" @click="emit('close')">
+        <button class="btn btn-ghost !p-2" type="button" :aria-label="t('إغلاق')" @click="emit('close')">
           <BaseIcon name="close" :size="18" />
         </button>
       </header>
@@ -130,54 +131,54 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         <div class="px-5 pt-4">
           <p v-if="d.is_approved" class="rounded-xl bg-olive-50 text-olive-800 text-sm px-4 py-3">
             <BaseIcon name="check" :size="14" class="inline" />
-            معتمَد{{ d.approver ? ` من ${d.approver}` : '' }} {{ relative(d.approved_at) }}. يدخل أرقام الشفافية المنشورة.
+            {{ d.approver ? t('معتمَد من {name} {when}.', { name: d.approver, when: relative(d.approved_at) }) : t('معتمَد {when}.', { when: relative(d.approved_at) }) }} {{ t('يدخل أرقام الشفافية المنشورة.') }}
           </p>
           <p v-else class="rounded-xl bg-amber-50 text-amber-900 text-sm px-4 py-3">
-            بانتظار الاعتماد، سُجّل {{ relative(d.created_at) }}. لا يدخل أرقام الشفافية حتى يُعتمد.
+            {{ t('بانتظار الاعتماد، سُجّل {when}. لا يدخل أرقام الشفافية حتى يُعتمد.', { when: relative(d.created_at) }) }}
           </p>
         </div>
 
         <dl class="grid grid-cols-2 gap-x-5 gap-y-4 px-5 py-4 text-sm">
           <div>
-            <dt class="text-xs text-sand-500 mb-0.5">لمن</dt>
+            <dt class="text-xs text-sand-500 mb-0.5">{{ t('لمن') }}</dt>
             <dd>
               <RouterLink v-if="d.orphan" :to="`/orphans/${d.orphan.id}`" class="text-clay-700 hover:underline">{{ d.orphan.name }}</RouterLink>
-              <span v-else>مصروف عام</span>
+              <span v-else>{{ t('مصروف عام') }}</span>
               <span v-if="d.orphan" class="block text-xs text-sand-500"><span class="num">{{ d.orphan.reference_code }}</span></span>
             </dd>
           </div>
-          <div><dt class="text-xs text-sand-500 mb-0.5">تاريخ الصرف</dt><dd>{{ date(d.spent_on) }}</dd></div>
-          <div class="col-span-2"><dt class="text-xs text-sand-500 mb-0.5">البيان</dt><dd class="text-sand-800 whitespace-pre-line">{{ d.description || EMPTY }}</dd></div>
-          <div><dt class="text-xs text-sand-500 mb-0.5">سجّله</dt><dd>{{ d.recorder ?? EMPTY }}<span class="block text-xs text-sand-500">{{ dateTime(d.created_at) }}</span></dd></div>
-          <div v-if="d.is_approved"><dt class="text-xs text-sand-500 mb-0.5">اعتمده</dt><dd>{{ d.approver ?? EMPTY }}<span class="block text-xs text-sand-500">{{ dateTime(d.approved_at) }}</span></dd></div>
+          <div><dt class="text-xs text-sand-500 mb-0.5">{{ t('تاريخ الصرف') }}</dt><dd>{{ date(d.spent_on) }}</dd></div>
+          <div class="col-span-2"><dt class="text-xs text-sand-500 mb-0.5">{{ t('البيان') }}</dt><dd class="text-sand-800 whitespace-pre-line">{{ d.description || EMPTY }}</dd></div>
+          <div><dt class="text-xs text-sand-500 mb-0.5">{{ t('سجّله') }}</dt><dd>{{ d.recorder ?? EMPTY }}<span class="block text-xs text-sand-500">{{ dateTime(d.created_at) }}</span></dd></div>
+          <div v-if="d.is_approved"><dt class="text-xs text-sand-500 mb-0.5">{{ t('اعتمده') }}</dt><dd>{{ d.approver ?? EMPTY }}<span class="block text-xs text-sand-500">{{ dateTime(d.approved_at) }}</span></dd></div>
         </dl>
 
         <!-- الإيصال: يُفتح بطلب -->
         <section class="border-t border-sand-100 px-5 py-4">
-          <h3 class="text-sm font-semibold mb-2">الإيصال</h3>
+          <h3 class="text-sm font-semibold mb-2">{{ t('الإيصال') }}</h3>
           <template v-if="d.has_receipt">
             <button v-if="!receiptUrl" class="btn btn-outline" type="button" :disabled="receiptLoading" @click="showReceipt">
-              <BaseIcon :name="receiptLoading ? 'loader' : 'eye'" :size="15" :class="{ 'animate-spin': receiptLoading }" /> عرض الإيصال
+              <BaseIcon :name="receiptLoading ? 'loader' : 'eye'" :size="15" :class="{ 'animate-spin': receiptLoading }" /> {{ t('عرض الإيصال') }}
             </button>
             <div v-else class="rounded-xl overflow-hidden border border-sand-200 bg-sand-100">
-              <img v-if="receiptType.startsWith('image/')" :src="receiptUrl" alt="الإيصال" class="w-full max-h-[28rem] object-contain bg-white" />
-              <iframe v-else :src="`${receiptUrl}#navpanes=0&view=FitH`" title="الإيصال" class="w-full h-[28rem] bg-white" />
+              <img v-if="receiptType.startsWith('image/')" :src="receiptUrl" :alt="t('الإيصال')" class="w-full max-h-[28rem] object-contain bg-white" />
+              <iframe v-else :src="`${receiptUrl}#navpanes=0&view=FitH`" :title="t('الإيصال')" class="w-full h-[28rem] bg-white" />
             </div>
           </template>
-          <p v-else class="text-sm text-amber-800">لا إيصال مرفق. {{ d.is_approved ? '' : 'من يعتمده يعتمد ما لم يرَ دليله.' }}</p>
+          <p v-else class="text-sm text-amber-800">{{ t('لا إيصال مرفق.') }} {{ d.is_approved ? '' : t('من يعتمده يعتمد ما لم يرَ دليله.') }}</p>
         </section>
       </div>
 
       <footer v-if="!d.is_approved" class="border-t border-sand-200 px-5 py-3 flex flex-wrap items-center gap-2">
         <button v-if="canApprove" class="btn btn-primary" type="button" :disabled="busy" @click="approve">
-          <BaseIcon :name="busy ? 'loader' : 'check'" :size="15" :class="{ 'animate-spin': busy }" /> اعتمد الصرف
+          <BaseIcon :name="busy ? 'loader' : 'check'" :size="15" :class="{ 'animate-spin': busy }" /> {{ t('اعتمد الصرف') }}
         </button>
         <p v-else-if="d.recorded_by === auth.user?.id || d.updated_by === auth.user?.id" class="text-sm text-sand-500">
-          {{ d.recorded_by === auth.user?.id ? 'سجّلته أنت، فيعتمده غيرك.' : 'عدّلته أنت، فيعتمده غيرك.' }}
+          {{ d.recorded_by === auth.user?.id ? t('سجّلته أنت، فيعتمده غيرك.') : t('عدّلته أنت، فيعتمده غيرك.') }}
         </p>
         <span v-if="nextPending" class="ms-auto">
           <button class="btn btn-ghost" type="button" :disabled="busy" @click="emit('open', nextPending)">
-            التالي بانتظار الاعتماد <BaseIcon name="chevron" :size="15" style="transform: scaleX(-1)" />
+            {{ t('التالي بانتظار الاعتماد') }} <BaseIcon name="chevron" :size="15" class="rtl:-scale-x-100" />
           </button>
         </span>
       </footer>

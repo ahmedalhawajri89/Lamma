@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { money, date, num, EMPTY } from '@/utils/format'
 import { saveBlob } from '@/utils/download'
+import { t, isAr } from '@/i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import StatusTabs from '@/components/StatusTabs.vue'
@@ -27,16 +28,16 @@ const DEFAULTS = { q: '', status: '', category_id: '', scope: '', no_receipt: fa
 const { items, meta, loading, filters, reset, load, error } = useResource(admin.disbursements.list, DEFAULTS)
 
 const STATUSES = [
-  { value: 'pending', label: 'بانتظار الاعتماد' },
-  { value: 'approved', label: 'معتمَد' },
+  { value: 'pending', label: t('بانتظار الاعتماد') },
+  { value: 'approved', label: t('معتمَد') },
 ]
 
 const columns = [
-  { key: 'category', label: 'البند ولمن' },
-  { key: 'amount', label: 'المبلغ', sortable: true, sortKey: 'amount_base', align: 'end' },
-  { key: 'spent_on', label: 'تاريخ الصرف', sortable: true },
-  { key: 'recorder', label: 'سجّله' },
-  { key: 'status', label: 'الحالة' },
+  { key: 'category', label: t('البند ولمن') },
+  { key: 'amount', label: t('المبلغ'), sortable: true, sortKey: 'amount_base', align: 'end' },
+  { key: 'spent_on', label: t('تاريخ الصرف'), sortable: true },
+  { key: 'recorder', label: t('سجّله') },
+  { key: 'status', label: t('الحالة') },
 ]
 
 function onSort(key) {
@@ -52,7 +53,7 @@ function resetAll() { reset(); period.value?.reset() }
 
 const breakdown = computed(() => meta.value.by_category ?? [])
 const approvedTotal = computed(() => meta.value.sum_approved ?? 0)
-const share = (t) => (approvedTotal.value ? (t / approvedTotal.value) * 100 : 0)
+const share = (total) => (approvedTotal.value ? (total / approvedTotal.value) * 100 : 0)
 
 /** نسبة التشغيل مقابل المستهدفة في الإعدادات */
 const overheadTone = computed(() => {
@@ -74,7 +75,7 @@ async function exportCsv() {
     const params = Object.fromEntries(Object.entries(filters).filter(([k, v]) => v !== '' && v !== false && !['page', 'sort', 'dir'].includes(k)))
     saveBlob(await admin.disbursements.export(params), 'disbursements.csv')
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر التصدير.')
+    ui.error(e.userMessage ?? t('تعذّر التصدير.'))
   } finally {
     exporting.value = false
   }
@@ -118,15 +119,15 @@ function onApproved({ id, next }) {
 <template>
   <div>
     <NewArrivalsBar @refresh="load" />
-    <PageHeader title="الصرف" :subtitle="loading && !meta.total ? 'جارٍ التحميل…' : `${num(meta.all_count ?? 0)} عملية صرف بـ ${money(meta.sum_all ?? 0)}`">
+    <PageHeader :title="t('الصرف')" :subtitle="loading && !meta.total ? t('جارٍ التحميل…') : t('{n} عملية صرف بـ {amount}', { n: num(meta.all_count ?? 0), amount: money(meta.sum_all ?? 0) })">
       <template #actions>
         <button class="btn btn-outline" type="button" :disabled="exporting || !meta.total" @click="exportCsv">
           <BaseIcon :name="exporting ? 'loader' : 'download'" :size="16" :class="exporting ? 'animate-spin' : ''" />
-          تصدير
+          {{ t('تصدير') }}
         </button>
         <button v-if="auth.can('disbursements.record')" class="btn btn-primary" type="button" @click="formOpen = true">
           <BaseIcon name="plus" :size="16" />
-          تسجيل صرف
+          {{ t('تسجيل صرف') }}
         </button>
       </template>
     </PageHeader>
@@ -138,17 +139,17 @@ function onApproved({ id, next }) {
     <section v-if="breakdown.length" class="card p-4 mb-4" aria-labelledby="whereTitle">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <h2 id="whereTitle" class="text-sm font-semibold">
-          أين ذهب المال <span class="text-sand-500 font-normal">· المعتمَد <span class="num">{{ money(approvedTotal) }}</span></span>
+          {{ t('أين ذهب المال') }} <span class="text-sand-500 font-normal">· {{ t('المعتمَد {amount}', { amount: money(approvedTotal) }) }}</span>
         </h2>
         <p class="text-sm">
-          التشغيل
+          {{ t('التشغيل') }}
           <span class="num font-semibold" :class="overheadTone">{{ meta.overhead_percent ?? 0 }}%</span>
-          <span class="text-sand-500"> من المستهدف <span class="num">{{ meta.overhead_target }}%</span></span>
+          <span class="text-sand-500"> {{ t('من المستهدف {target}%', { target: meta.overhead_target }) }}</span>
         </p>
       </div>
 
       <div class="flex h-3 rounded-full overflow-hidden bg-sand-100" role="img"
-           :aria-label="breakdown.map((c) => `${c.name} ${Math.round(share(c.total))}%`).join('، ')">
+           :aria-label="breakdown.map((c) => `${c.name} ${Math.round(share(c.total))}%`).join(isAr ? '، ' : ', ')">
         <span v-for="c in breakdown" :key="c.id" :style="{ width: `${share(c.total)}%`, background: c.color }" />
       </div>
 
@@ -169,16 +170,16 @@ function onApproved({ id, next }) {
     <StatusTabs
       v-model="filters.status" :options="STATUSES"
       :counts="{ pending: meta.pending_count ?? 0, approved: meta.approved_count ?? 0 }" :total="meta.all_count ?? null"
-      label="حالة الاعتماد"
+      :label="t('حالة الاعتماد')"
     />
 
-    <FilterBar v-model:search="filters.q" search-placeholder="اسم الطفل أو معرّفه أو البيان…" :dirty="dirty" @reset="resetAll">
+    <FilterBar v-model:search="filters.q" :search-placeholder="t('اسم الطفل أو معرّفه أو البيان…')" :dirty="dirty" @reset="resetAll">
       <PeriodSelect ref="period" v-model:from="filters.from" v-model:to="filters.to" />
       <button type="button" class="chip" :aria-pressed="filters.scope === 'general'" @click="filters.scope = filters.scope === 'general' ? '' : 'general'">
-        مصروف عام
+        {{ t('مصروف عام') }}
       </button>
       <button type="button" class="chip" :aria-pressed="filters.no_receipt" @click="filters.no_receipt = !filters.no_receipt">
-        <BaseIcon name="alert" :size="14" /> بلا إيصال
+        <BaseIcon name="alert" :size="14" /> {{ t('بلا إيصال') }}
         <span v-if="meta.no_receipt_count" class="chip__count">{{ num(meta.no_receipt_count) }}</span>
       </button>
     </FilterBar>
@@ -186,7 +187,7 @@ function onApproved({ id, next }) {
     <DataTable
       :error="error" :columns="columns" :rows="items" :loading="loading"
       :sort="filters.sort" :dir="filters.dir" @sort="onSort"
-      :empty-text="dirty ? 'لا صرف يطابق هذه الفلاتر.' : 'لا صرف مسجّل بعد.'"
+      :empty-text="dirty ? t('لا صرف يطابق هذه الفلاتر.') : t('لا صرف مسجّل بعد.')"
       clickable @retry="load" @row-click="(r) => open(r.id)"
     >
       <template #category="{ row }">
@@ -196,7 +197,7 @@ function onApproved({ id, next }) {
             <span class="block font-medium text-sand-900">{{ row.category?.name }}</span>
             <span class="block text-xs text-sand-500">
               <RouterLink v-if="row.orphan" :to="`/orphans/${row.orphan.id}`" class="hover:text-clay-700" @click.stop>{{ row.orphan.name }}</RouterLink>
-              <template v-else>مصروف عام</template>
+              <template v-else>{{ t('مصروف عام') }}</template>
             </span>
           </span>
         </span>
@@ -212,16 +213,16 @@ function onApproved({ id, next }) {
       <template #recorder="{ row }">
         {{ row.recorder ?? EMPTY }}
         <!-- غياب الإيصال يهمّ قبل الاعتماد؛ بعده يكفيه فلتر «بلا إيصال» -->
-        <span v-if="!row.has_receipt && !row.is_approved" class="block text-xs text-amber-700">بلا إيصال</span>
+        <span v-if="!row.has_receipt && !row.is_approved" class="block text-xs text-amber-700">{{ t('بلا إيصال') }}</span>
       </template>
 
       <template #status="{ row }">
-        <span v-if="row.is_approved" class="badge bg-olive-100 text-olive-700">معتمَد</span>
-        <span v-else class="badge bg-amber-100 text-amber-800">بانتظار الاعتماد</span>
+        <span v-if="row.is_approved" class="badge bg-olive-100 text-olive-700">{{ t('معتمَد') }}</span>
+        <span v-else class="badge bg-amber-100 text-amber-800">{{ t('بانتظار الاعتماد') }}</span>
       </template>
 
       <template #empty-action>
-        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="resetAll">مسح الفلاتر</button>
+        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="resetAll">{{ t('مسح الفلاتر') }}</button>
       </template>
     </DataTable>
 

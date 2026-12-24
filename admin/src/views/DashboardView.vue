@@ -18,6 +18,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useQueueStore } from '@/stores/queue'
 import { CATEGORICAL, STATUS } from '@/utils/palette'
 import { num, money, EMPTY } from '@/utils/format'
+import { t, plural, intl, isAr } from '@/i18n'
 import ChartCard from '@/components/ChartCard.vue'
 import FundingBar from '@/components/FundingBar.vue'
 import Sparkline from '@/components/Sparkline.vue'
@@ -41,7 +42,7 @@ async function load() {
     // «بانتظارك» تصل ضمن الاستجابة: تُحدّث أرقام الشريط الجانبي بلا طلب آخر
     queue.set(data.value.tasks)
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر تحميل اللوحة.')
+    ui.error(e.userMessage ?? t('تعذّر تحميل اللوحة.'))
   } finally {
     loading.value = false
   }
@@ -69,10 +70,11 @@ const hasFinance = computed(() => k.value.revenue_month !== undefined)
 const greeting = computed(() => {
   // الكلمة الأولى من الاسم بلا فاصلة أو علامة عالقة بها
   const first = auth.user?.name?.split(/[\s،,]+/)[0] ?? ''
-  return `${new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير'}${first ? `، ${first}` : ''}`
+  const hello = new Date().getHours() < 12 ? t('صباح الخير') : t('مساء الخير')
+  return first ? t('{greeting}، {name}', { greeting: hello, name: first }) : hello
 })
 
-const today = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+const today = new Intl.DateTimeFormat(intl, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 
 /** سطر تحت التحية: الدور، وبلد المشرف، وتاريخ اليوم. */
 const headerLine = computed(() =>
@@ -84,7 +86,10 @@ const queueSummary = computed(() => {
   const total = tasks.value.reduce((n, t) => n + t.count, 0)
   if (!total) return ''
   const urgentCount = tasks.value.filter((t) => t.tone === 'urgent').length
-  return urgentCount ? `${tasks.value.length} مهام، ${urgentCount} منها عاجلة` : `${tasks.value.length} مهام`
+  const n = tasks.value.length
+  return urgentCount
+    ? plural(n, { ar: { one: '{n} مهام، {u} منها عاجلة', other: '{n} مهام، {u} منها عاجلة' }, en: { one: '1 task, {u} urgent', other: '{n} tasks, {u} urgent' } }).replace('{u}', urgentCount)
+    : plural(n, { ar: { one: '{n} مهام', other: '{n} مهام' }, en: { one: '1 task', other: '{n} tasks' } })
 })
 
 /* ------------------------------------------------------------------
@@ -93,19 +98,19 @@ const queueSummary = computed(() => {
    يرسم اتجاهه، إن كانت التحليلات قد وصلت.
    ------------------------------------------------------------------ */
 const KPI_CATALOG = [
-  { key: 'orphans_sponsored', label: 'أيتام مكفولون', to: '/orphans', spark: 'sponsored',
-    hint: (v) => `من ${num(v.orphans_total)} ${scope.value.country ? 'في بلدك' : 'في المنصة'}` },
-  { key: 'monthly_recurring', label: 'الالتزام الشهري', format: 'money', to: '/sponsorships',
-    hint: (v) => `${num(v.sponsorships_active)} كفالة نشطة` },
-  { key: 'revenue_month', label: 'مقبوضات الشهر', format: 'money', to: '/payments', spark: 'revenue', partial: true,
+  { key: 'orphans_sponsored', label: t('أيتام مكفولون'), to: '/orphans', spark: 'sponsored',
+    hint: (v) => (scope.value.country ? t('من {n} في بلدك', { n: num(v.orphans_total) }) : t('من {n} في المنصة', { n: num(v.orphans_total) })) },
+  { key: 'monthly_recurring', label: t('الالتزام الشهري'), format: 'money', to: '/sponsorships',
+    hint: (v) => t('{n} كفالة نشطة', { n: num(v.sponsorships_active) }) },
+  { key: 'revenue_month', label: t('مقبوضات الشهر'), format: 'money', to: '/payments', spark: 'revenue', partial: true,
     change: (v) => v.revenue_month_change },
-  { key: 'disbursed_month', label: 'المصروف المعتمد هذا الشهر', format: 'money', to: '/disbursements', spark: 'disbursed', partial: true,
-    hint: () => 'حتى اليوم' },
-  { key: 'orphans_awaiting', label: 'ينتظرون اكتمال كفالتهم', to: '/orphans?unfunded=1' },
-  { key: 'urgent_unfunded', label: 'حالات عاجلة بلا تمويل', to: '/orphans?urgent=1&unfunded=1', tone: 'urgent',
-    hint: () => 'تنتظر كافلاً' },
-  { key: 'visits_month', label: 'زيارات هذا الشهر', to: '/visits/log',
-    hint: (v) => (v.overdue_visits ? `${num(v.overdue_visits)} متأخرة` : 'لا زيارات متأخرة') },
+  { key: 'disbursed_month', label: t('المصروف المعتمد هذا الشهر'), format: 'money', to: '/disbursements', spark: 'disbursed', partial: true,
+    hint: () => t('حتى اليوم') },
+  { key: 'orphans_awaiting', label: t('ينتظرون اكتمال كفالتهم'), to: '/orphans?unfunded=1' },
+  { key: 'urgent_unfunded', label: t('حالات عاجلة بلا تمويل'), to: '/orphans?urgent=1&unfunded=1', tone: 'urgent',
+    hint: () => t('تنتظر كافلاً') },
+  { key: 'visits_month', label: t('زيارات هذا الشهر'), to: '/visits/log',
+    hint: (v) => (v.overdue_visits ? t('{n} متأخرة', { n: num(v.overdue_visits) }) : t('لا زيارات متأخرة')) },
 ]
 
 const kpiCards = computed(() =>
@@ -124,16 +129,16 @@ const kpiCards = computed(() =>
    على محورين في رسم واحد.
    ------------------------------------------------------------------ */
 const TABS = [
-  { key: 'sponsored', label: 'الأيتام المكفولون', note: 'عدد الأيتام الذين لهم كفالة قائمة في نهاية كل شهر.' },
-  { key: 'money', label: 'المقبوض والمصروف', note: 'بالدولار وعلى محور واحد. الشهر الجاري متقطّع لأنه لم يكتمل.', finance: true },
-  { key: 'flow', label: 'حركة الكفالات', note: 'الجديدة فوق الخط والملغاة تحته، والفرق هو النمو الصافي.' },
+  { key: 'sponsored', label: t('الأيتام المكفولون'), note: t('عدد الأيتام الذين لهم كفالة قائمة في نهاية كل شهر.') },
+  { key: 'money', label: t('المقبوض والمصروف'), note: t('بالدولار وعلى محور واحد. الشهر الجاري متقطّع لأنه لم يكتمل.'), finance: true },
+  { key: 'flow', label: t('حركة الكفالات'), note: t('الجديدة فوق الخط والملغاة تحته، والفرق هو النمو الصافي.') },
 ]
 const tabs = computed(() => TABS.filter((t) => !t.finance || hasFinance.value))
 const tab = ref('sponsored')
 const activeTab = computed(() => tabs.value.find((t) => t.key === tab.value) ?? tabs.value[0])
 
 function onTabKey(event, index) {
-  const step = { ArrowLeft: 1, ArrowRight: -1, Home: -index, End: tabs.value.length - 1 - index }[event.key]
+  const step = { [isAr ? 'ArrowLeft' : 'ArrowRight']: 1, [isAr ? 'ArrowRight' : 'ArrowLeft']: -1, Home: -index, End: tabs.value.length - 1 - index }[event.key]
   if (step === undefined) return
   event.preventDefault()
   const next = tabs.value[(index + step + tabs.value.length) % tabs.value.length]
@@ -142,7 +147,7 @@ function onTabKey(event, index) {
 }
 
 /** اسم الشهر وحده، والسنة عند أول المحور وعند يناير: محور مقروء بلا ميل. */
-const monthName = new Intl.DateTimeFormat('ar-u-nu-latn', { month: 'long' })
+const monthName = new Intl.DateTimeFormat(intl, { month: 'long' })
 const monthLabels = computed(() => monthly.value.map((m, i) => {
   const [y, mo] = m.month.split('-').map(Number)
   const name = monthName.format(new Date(y, mo - 1, 1))
@@ -166,7 +171,7 @@ const sponsoredChart = computed(() => ({
   labels: monthLabels.value,
   datasets: [{
     ...lineBase,
-    label: 'أيتام مكفولون',
+    label: t('أيتام مكفولون'),
     data: monthly.value.map((m) => m.sponsored),
     borderColor: CATEGORICAL[0],
     backgroundColor: 'rgba(15, 92, 92, 0.07)',
@@ -177,9 +182,9 @@ const sponsoredChart = computed(() => ({
 const moneyChart = computed(() => ({
   labels: monthLabels.value,
   datasets: [
-    { ...lineBase, label: 'المقبوض', data: monthly.value.map((m) => m.revenue),
+    { ...lineBase, label: t('المقبوض'), data: monthly.value.map((m) => m.revenue),
       borderColor: CATEGORICAL[0], backgroundColor: CATEGORICAL[0], segment: partialSegment },
-    { ...lineBase, label: 'المصروف', data: monthly.value.map((m) => m.disbursed),
+    { ...lineBase, label: t('المصروف'), data: monthly.value.map((m) => m.disbursed),
       borderColor: CATEGORICAL[1], backgroundColor: CATEGORICAL[1], segment: partialSegment },
   ],
 }))
@@ -187,9 +192,9 @@ const moneyChart = computed(() => ({
 const flowChart = computed(() => ({
   labels: monthLabels.value,
   datasets: [
-    { label: 'كفالات جديدة', data: monthly.value.map((m) => m.new_sponsorships),
+    { label: t('كفالات جديدة'), data: monthly.value.map((m) => m.new_sponsorships),
       backgroundColor: CATEGORICAL[0], borderRadius: 4, barPercentage: 0.6, categoryPercentage: 0.8 },
-    { label: 'كفالات ملغاة', data: monthly.value.map((m) => -m.cancelled_sponsorships),
+    { label: t('كفالات ملغاة'), data: monthly.value.map((m) => -m.cancelled_sponsorships),
       backgroundColor: CATEGORICAL[1], borderRadius: 4, barPercentage: 0.6, categoryPercentage: 0.8 },
   ],
 }))
@@ -257,12 +262,12 @@ const retention = computed(() => data.value?.retention ?? {})
         <p class="text-sm text-sand-500 mt-1">{{ headerLine }}</p>
       </div>
 
-      <div v-if="hasAnalytics" class="seg" role="group" aria-label="مدة المخططات">
+      <div v-if="hasAnalytics" class="seg" role="group" :aria-label="t('مدة المخططات')">
         <button
           v-for="n in [6, 12, 24]" :key="n" type="button" class="seg__btn"
           :aria-pressed="months === n" @click="setMonths(n)"
         >
-          <span class="num">{{ n }}</span> {{ n === 6 ? 'أشهر' : 'شهراً' }}
+          <span class="num">{{ n }}</span> {{ n === 6 ? t('أشهر') : t('شهراً') }}
         </button>
       </div>
     </header>
@@ -277,7 +282,7 @@ const retention = computed(() => data.value?.retention ?? {})
 
     <template v-else>
     <!-- ١. المؤشرات: شريط واحد بخلايا مفصولة -->
-    <section class="card kpis mb-6" aria-label="المؤشرات الرئيسية">
+    <section class="card kpis mb-6" :aria-label="t('المؤشرات الرئيسية')">
       <template v-if="loading && !data">
         <div v-for="n in 4" :key="n" class="kpi" aria-hidden="true">
           <div class="h-3 w-24 rounded bg-sand-100" />
@@ -290,7 +295,7 @@ const retention = computed(() => data.value?.retention ?? {})
       <RouterLink v-for="c in kpiCards" :key="c.key" :to="c.to" class="kpi group">
         <span class="flex items-center justify-between gap-2 text-sm text-sand-600">
           {{ c.label }}
-          <BaseIcon name="chevron" :size="14" class="kpi__go" style="transform: scaleX(-1)" />
+          <BaseIcon name="chevron" :size="14" class="kpi__go rtl:-scale-x-100" />
         </span>
 
         <span class="flex items-end justify-between gap-3 mt-2 min-w-0">
@@ -298,7 +303,7 @@ const retention = computed(() => data.value?.retention ?? {})
             {{ c.display }}
           </span>
           <span v-if="c.series.length" class="hidden sm:block w-24 shrink-0">
-            <Sparkline :values="c.series" :partial-last="c.partial" :label="`اتجاه ${c.label} في آخر ${months} شهراً`" />
+            <Sparkline :values="c.series" :partial-last="c.partial" :label="t('اتجاه {label} في آخر {n} شهراً', { label: c.label, n: months })" />
           </span>
         </span>
 
@@ -309,7 +314,7 @@ const retention = computed(() => data.value?.retention ?? {})
           >
             {{ c.changeValue > 0 ? '+' : '' }}{{ c.changeValue }}%
           </span>
-          <span class="text-sand-500">عن الفترة نفسها من الشهر الماضي</span>
+          <span class="text-sand-500">{{ t('عن الفترة نفسها من الشهر الماضي') }}</span>
         </span>
         <span v-else-if="c.hintText" class="mt-2.5 text-xs text-sand-500">{{ c.hintText }}</span>
       </RouterLink>
@@ -320,7 +325,7 @@ const retention = computed(() => data.value?.retention ?? {})
     <div class="grid gap-4 lg:grid-cols-5 mb-6" :class="hasAnalytics ? '' : 'items-start'">
       <section class="card lg:col-span-2 overflow-hidden" aria-labelledby="queue-title">
         <header class="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
-          <h2 id="queue-title" class="font-semibold">بانتظارك</h2>
+          <h2 id="queue-title" class="font-semibold">{{ t('بانتظارك') }}</h2>
           <span v-if="!loading && queueSummary" class="text-xs text-sand-500">{{ queueSummary }}</span>
         </header>
 
@@ -335,22 +340,22 @@ const retention = computed(() => data.value?.retention ?? {})
         </ul>
 
         <ul v-else-if="tasks.length" class="px-2 pb-2">
-          <li v-for="t in tasks" :key="t.key">
+          <li v-for="task in tasks" :key="task.key">
             <RouterLink
-              :to="{ path: t.to.path, query: t.to.query }"
+              :to="{ path: task.to.path, query: task.to.query }"
               class="task group flex items-center gap-3 rounded-xl px-3 py-2.5"
             >
               <span
                 class="num shrink-0 min-w-9 h-9 px-1.5 grid place-items-center rounded-lg text-[0.95rem] font-semibold"
-                :class="t.tone === 'urgent' ? 'bg-rose-600/10 text-rose-700' : 'bg-clay-50 text-clay-700'"
+                :class="task.tone === 'urgent' ? 'bg-rose-600/10 text-rose-700' : 'bg-clay-50 text-clay-700'"
               >
-                {{ t.count }}
+                {{ task.count }}
               </span>
               <span class="flex-1 min-w-0">
-                <span class="block text-[0.925rem] font-medium text-sand-900 truncate">{{ t.title }}</span>
-                <span class="block text-xs text-sand-500 truncate">{{ t.hint }}</span>
+                <span class="block text-[0.925rem] font-medium text-sand-900 truncate">{{ task.title }}</span>
+                <span class="block text-xs text-sand-500 truncate">{{ task.hint }}</span>
               </span>
-              <BaseIcon name="chevron" :size="16" class="task__go shrink-0 text-sand-400" style="transform: scaleX(-1)" />
+              <BaseIcon name="chevron" :size="16" class="task__go shrink-0 text-sand-400 rtl:-scale-x-100" />
             </RouterLink>
           </li>
         </ul>
@@ -360,21 +365,21 @@ const retention = computed(() => data.value?.retention ?? {})
             <BaseIcon name="check" :size="20" />
           </span>
           <span>
-            <span class="block font-medium text-sand-900">لا شيء ينتظرك اليوم</span>
-            <span class="block text-sm">كل ما يخصّك مُنجز، وستظهر هنا أي مهمة جديدة.</span>
+            <span class="block font-medium text-sand-900">{{ t('لا شيء ينتظرك اليوم') }}</span>
+            <span class="block text-sm">{{ t('كل ما يخصّك مُنجز، وستظهر هنا أي مهمة جديدة.') }}</span>
           </span>
         </div>
       </section>
 
       <!-- المخطط الرئيسي بتبويبات -->
-      <section v-if="hasAnalytics" class="card lg:col-span-3 p-5 flex flex-col" aria-label="الاتجاهات">
-        <div class="tabs mb-1" role="tablist" aria-label="اختر القراءة">
+      <section v-if="hasAnalytics" class="card lg:col-span-3 p-5 flex flex-col" :aria-label="t('الاتجاهات')">
+        <div class="tabs mb-1" role="tablist" :aria-label="t('اختر القراءة')">
           <button
-            v-for="(t, i) in tabs" :id="`tab-${t.key}`" :key="t.key" type="button" role="tab"
-            class="tabs__btn" :aria-selected="activeTab.key === t.key" :tabindex="activeTab.key === t.key ? 0 : -1"
-            aria-controls="trend-panel" @click="tab = t.key" @keydown="onTabKey($event, i)"
+            v-for="(tb, i) in tabs" :id="`tab-${tb.key}`" :key="tb.key" type="button" role="tab"
+            class="tabs__btn" :aria-selected="activeTab.key === tb.key" :tabindex="activeTab.key === tb.key ? 0 : -1"
+            aria-controls="trend-panel" @click="tab = tb.key" @keydown="onTabKey($event, i)"
           >
-            {{ t.label }}
+            {{ tb.label }}
           </button>
         </div>
 
@@ -388,10 +393,10 @@ const retention = computed(() => data.value?.retention ?? {})
       <section v-else class="card lg:col-span-3" aria-labelledby="urgent-title">
         <header class="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
           <h2 id="urgent-title" class="font-semibold">
-            حالات عاجلة تنتظر كافلاً<template v-if="scope.country"> في {{ scope.country }}</template>
+            {{ scope.country ? t('حالات عاجلة تنتظر كافلاً في {country}', { country: scope.country }) : t('حالات عاجلة تنتظر كافلاً') }}
           </h2>
           <RouterLink :to="{ path: '/orphans', query: { urgent: 1, unfunded: 1 } }" class="text-sm text-clay-700 hover:underline shrink-0">
-            عرض الكل
+            {{ t('عرض الكل') }}
           </RouterLink>
         </header>
         <ul v-if="urgent.length" class="px-2 pb-2 grid sm:grid-cols-2">
@@ -402,21 +407,21 @@ const retention = computed(() => data.value?.retention ?? {})
               <span class="flex-1 min-w-0">
                 <span class="flex items-baseline justify-between gap-2">
                   <span class="text-sm font-medium text-sand-900 truncate">{{ o.first_name }}</span>
-                  <span class="text-xs text-sand-500 shrink-0">{{ o.age }} سنوات</span>
+                  <span class="text-xs text-sand-500 shrink-0">{{ t('{n} سنوات', { n: o.age }) }}</span>
                 </span>
                 <FundingBar :percent="o.funded_percent" class="mt-1.5" />
               </span>
             </RouterLink>
           </li>
         </ul>
-        <p v-else-if="!loading" class="text-sm text-sand-500 px-5 pb-6">لا حالات عاجلة بلا تمويل.</p>
+        <p v-else-if="!loading" class="text-sm text-sand-500 px-5 pb-6">{{ t('لا حالات عاجلة بلا تمويل.') }}</p>
       </section>
     </div>
 
     <!-- ٣. الصورة الأعمق: بطاقة واحدة بأربعة أقسام -->
-    <section v-if="hasAnalytics" class="card deep mb-6" aria-label="تحليل أعمق">
+    <section v-if="hasAnalytics" class="card deep mb-6" :aria-label="t('تحليل أعمق')">
       <div v-if="spending.length" class="deep__pane">
-        <h2 class="deep__title">أين يذهب المال</h2>
+        <h2 class="deep__title">{{ t('أين يذهب المال') }}</h2>
         <ul class="space-y-3">
           <li v-for="s in spending" :key="s.label">
             <span class="flex justify-between text-sm">
@@ -429,9 +434,9 @@ const retention = computed(() => data.value?.retention ?? {})
       </div>
 
       <div class="deep__pane">
-        <h2 class="deep__title">الأيتام حسب اكتمال التمويل</h2>
+        <h2 class="deep__title">{{ t('الأيتام حسب اكتمال التمويل') }}</h2>
         <!-- شريط واحد مقسوم: الكل في سطر، والتفصيل تحته -->
-        <span class="stack" role="img" :aria-label="buckets.map((b) => `${b.label} ${b.value}`).join('، ')">
+        <span class="stack" role="img" :aria-label="buckets.map((b) => `${b.label} ${b.value}`).join(isAr ? '، ' : ', ')">
           <span v-for="b in buckets" :key="b.label" :style="{ width: `${b.share}%`, background: b.color }" />
         </span>
         <ul class="mt-4 space-y-2.5">
@@ -444,7 +449,7 @@ const retention = computed(() => data.value?.retention ?? {})
       </div>
 
       <div class="deep__pane">
-        <h2 class="deep__title">أكثر الدول حالات</h2>
+        <h2 class="deep__title">{{ t('أكثر الدول حالات') }}</h2>
         <ul class="space-y-3">
           <li v-for="c in countries" :key="c.label">
             <span class="flex justify-between text-sm">
@@ -457,25 +462,25 @@ const retention = computed(() => data.value?.retention ?? {})
       </div>
 
       <div class="deep__pane">
-        <h2 class="deep__title">استمرار الكفالات</h2>
+        <h2 class="deep__title">{{ t('استمرار الكفالات') }}</h2>
         <p class="flex items-baseline gap-2">
           <span class="num text-[1.75rem] leading-none font-semibold" :class="(retention.churn_percent ?? 0) > 20 ? 'text-rose-700' : 'text-sand-900'">
             {{ retention.churn_percent ?? EMPTY }}%
           </span>
-          <span class="text-sm text-sand-500">معدّل الانقطاع</span>
+          <span class="text-sm text-sand-500">{{ t('معدّل الانقطاع') }}</span>
         </p>
         <dl class="mt-4 space-y-2 text-sm">
           <div class="flex justify-between gap-2">
-            <dt class="text-sand-600">عمر الكفالة القائمة</dt>
-            <dd class="font-semibold text-sand-900"><span class="num">{{ retention.avg_active_months ?? EMPTY }}</span> شهراً</dd>
+            <dt class="text-sand-600">{{ t('عمر الكفالة القائمة') }}</dt>
+            <dd class="font-semibold text-sand-900"><span class="num">{{ retention.avg_active_months ?? EMPTY }}</span> {{ t('شهراً') }}</dd>
           </div>
           <div class="flex justify-between gap-2">
-            <dt class="text-sand-600">عمر الكفالة المنتهية</dt>
-            <dd class="font-semibold text-sand-900"><span class="num">{{ retention.avg_lifetime_months ?? EMPTY }}</span> شهراً</dd>
+            <dt class="text-sand-600">{{ t('عمر الكفالة المنتهية') }}</dt>
+            <dd class="font-semibold text-sand-900"><span class="num">{{ retention.avg_lifetime_months ?? EMPTY }}</span> {{ t('شهراً') }}</dd>
           </div>
         </dl>
         <template v-if="retention.reasons?.length">
-          <p class="text-xs text-sand-500 mt-4 mb-1.5">أكثر أسباب الإلغاء</p>
+          <p class="text-xs text-sand-500 mt-4 mb-1.5">{{ t('أكثر أسباب الإلغاء') }}</p>
           <ul class="space-y-1 text-sm">
             <li v-for="r in retention.reasons.slice(0, 3)" :key="r.label" class="flex justify-between gap-2">
               <span class="text-sand-700 truncate">{{ r.label }}</span>
@@ -489,9 +494,9 @@ const retention = computed(() => data.value?.retention ?? {})
     <!-- ٤. الحالات العاجلة (لمن له تحليلات؛ المشرف يراها أعلاه) -->
     <section v-if="hasAnalytics" class="card" aria-labelledby="urgent-title">
       <header class="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
-        <h2 id="urgent-title" class="font-semibold">حالات عاجلة تنتظر كافلاً</h2>
+        <h2 id="urgent-title" class="font-semibold">{{ t('حالات عاجلة تنتظر كافلاً') }}</h2>
         <RouterLink :to="{ path: '/orphans', query: { urgent: 1, unfunded: 1 } }" class="text-sm text-clay-700 hover:underline shrink-0">
-          عرض الكل
+          {{ t('عرض الكل') }}
         </RouterLink>
       </header>
 
@@ -504,10 +509,10 @@ const retention = computed(() => data.value?.retention ?? {})
               <span class="flex items-baseline justify-between gap-2">
                 <span class="text-sm font-medium text-sand-900 truncate">
                   {{ o.first_name }}
-                  <span class="text-xs text-sand-500 font-normal">{{ o.age }} سنوات</span>
+                  <span class="text-xs text-sand-500 font-normal">{{ t('{n} سنوات', { n: o.age }) }}</span>
                 </span>
                 <span class="text-xs text-sand-500 shrink-0">
-                  <span class="num">{{ money(o.monthly_need) }}</span> شهرياً
+                  <span class="num">{{ money(o.monthly_need) }}</span> {{ t('شهرياً') }}
                 </span>
               </span>
               <FundingBar :percent="o.funded_percent" class="mt-1.5" />
@@ -516,7 +521,7 @@ const retention = computed(() => data.value?.retention ?? {})
         </li>
       </ul>
 
-      <p v-else-if="!loading" class="text-sm text-sand-500 px-5 pb-6">لا حالات عاجلة بلا تمويل.</p>
+      <p v-else-if="!loading" class="text-sm text-sand-500 px-5 pb-6">{{ t('لا حالات عاجلة بلا تمويل.') }}</p>
     </section>
     </template>
   </div>
@@ -572,7 +577,7 @@ a.kpi:focus-visible .kpi__go { opacity: 1; }
 .task:hover { background: var(--color-sand-50); }
 .task:focus-visible { outline: 2px solid var(--color-clay-600); outline-offset: -2px; }
 .task__go { transition: transform 0.15s ease, color 0.15s ease; }
-.task:hover .task__go { color: var(--color-clay-700); transform: scaleX(-1) translateX(2px) !important; }
+.task:hover .task__go { color: var(--color-clay-700); transform: translateX(2px); }
 
 /* ── مدة المخططات: مفتاح مقسوم لا قائمة منسدلة ── */
 .seg {

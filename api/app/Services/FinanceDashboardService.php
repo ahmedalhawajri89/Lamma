@@ -91,7 +91,7 @@ class FinanceDashboardService
                     'sponsor_code' => $p->sponsor?->sponsor_code,
                     'sponsor_id' => $p->sponsor_id,
                     'amount' => round((float) $p->amount_base, 2),
-                    'reason' => $p->failure_reason,
+                    'reason' => $p->failure_reason !== null ? __($p->failure_reason) : null,
                     'failed_at' => $p->created_at?->toIso8601String(),
                 ])->values(),
             'to_recover_total' => ['count' => (clone $unrecovered)->count(), 'amount' => round((float) (clone $unrecovered)->sum('payments.amount_base'), 2)],

@@ -13,11 +13,12 @@ import Image from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import { admin } from '@/api/endpoints'
 import { useUiStore } from '@/stores/ui'
+import { t } from '@/i18n'
 
 const model = defineModel({ type: String, default: '' })
 const props = defineProps({
-  placeholder: { type: String, default: 'اكتب هنا…' },
-  label: { type: String, default: 'نصّ المقال' },
+  placeholder: { type: String, default: () => t('اكتب هنا…') },
+  label: { type: String, default: () => t('نصّ المقال') },
 })
 
 const ui = useUiStore()
@@ -98,7 +99,7 @@ async function insertImage(e) {
     const { data } = await admin.posts.uploadImage(file)
     editor.value.chain().focus().setImage({ src: data.data.url, alt: '' }).run()
   } catch (err) {
-    ui.error(err.fieldErrors?.image?.[0] ?? err.userMessage ?? 'تعذّر رفع الصورة.')
+    ui.error(err.fieldErrors?.image?.[0] ?? err.userMessage ?? t('تعذّر رفع الصورة.'))
   } finally {
     uploading.value = false
   }
@@ -107,18 +108,18 @@ async function insertImage(e) {
 /** أزرار الشريط: [مفتاح، تسمية، أمر، فحص النشاط] */
 const groups = [
   [
-    { key: 'h2', label: 'عنوان', title: 'عنوان فرعي', run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run(), active: (e) => e.isActive('heading', { level: 2 }) },
-    { key: 'h3', label: 'فرعي', title: 'عنوان أصغر', run: (e) => e.chain().focus().toggleHeading({ level: 3 }).run(), active: (e) => e.isActive('heading', { level: 3 }) },
+    { key: 'h2', label: t('عنوان'), title: t('عنوان فرعي'), run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run(), active: (e) => e.isActive('heading', { level: 2 }) },
+    { key: 'h3', label: t('فرعي'), title: t('عنوان أصغر'), run: (e) => e.chain().focus().toggleHeading({ level: 3 }).run(), active: (e) => e.isActive('heading', { level: 3 }) },
   ],
   [
-    { key: 'b', label: 'B', title: 'عريض (Ctrl+B)', cls: 'font-bold', run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive('bold') },
-    { key: 'i', label: 'I', title: 'مائل (Ctrl+I)', cls: 'italic', run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive('italic') },
-    { key: 'u', label: 'U', title: 'تسطير (Ctrl+U)', cls: 'underline', run: (e) => e.chain().focus().toggleUnderline().run(), active: (e) => e.isActive('underline') },
+    { key: 'b', label: 'B', title: t('عريض (Ctrl+B)'), cls: 'font-bold', run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive('bold') },
+    { key: 'i', label: 'I', title: t('مائل (Ctrl+I)'), cls: 'italic', run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive('italic') },
+    { key: 'u', label: 'U', title: t('تسطير (Ctrl+U)'), cls: 'underline', run: (e) => e.chain().focus().toggleUnderline().run(), active: (e) => e.isActive('underline') },
   ],
   [
-    { key: 'ul', label: 'نقاط', title: 'قائمة نقطية', run: (e) => e.chain().focus().toggleBulletList().run(), active: (e) => e.isActive('bulletList') },
-    { key: 'ol', label: 'ترقيم', title: 'قائمة مرقّمة', run: (e) => e.chain().focus().toggleOrderedList().run(), active: (e) => e.isActive('orderedList') },
-    { key: 'q', label: 'اقتباس', title: 'اقتباس', run: (e) => e.chain().focus().toggleBlockquote().run(), active: (e) => e.isActive('blockquote') },
+    { key: 'ul', label: t('نقاط'), title: t('قائمة نقطية'), run: (e) => e.chain().focus().toggleBulletList().run(), active: (e) => e.isActive('bulletList') },
+    { key: 'ol', label: t('ترقيم'), title: t('قائمة مرقّمة'), run: (e) => e.chain().focus().toggleOrderedList().run(), active: (e) => e.isActive('orderedList') },
+    { key: 'q', label: t('اقتباس'), title: t('اقتباس'), run: (e) => e.chain().focus().toggleBlockquote().run(), active: (e) => e.isActive('blockquote') },
   ],
 ]
 </script>
@@ -127,7 +128,7 @@ const groups = [
   <div class="rte">
     <!-- الشريط يبقى ظاهراً أثناء الكتابة في نصٍّ طويل -->
     <div
-      v-if="editor" role="toolbar" aria-label="أدوات التنسيق"
+      v-if="editor" role="toolbar" :aria-label="t('أدوات التنسيق')"
       class="sticky top-0 z-10 flex flex-wrap items-center gap-1 py-2 mb-4 bg-sand-0/95 backdrop-blur border-b border-sand-100"
     >
       <template v-for="(group, gi) in groups" :key="gi">
@@ -145,31 +146,31 @@ const groups = [
       <button
         type="button" class="h-8 px-2 rounded-md text-sm"
         :class="editor.isActive('link') ? 'bg-clay-50 text-clay-800' : 'text-sand-700 hover:bg-sand-100'"
-        title="رابط" aria-label="رابط" :aria-pressed="editor.isActive('link')" @click="openLink"
-      >رابط</button>
+        :title="t('رابط')" :aria-label="t('رابط')" :aria-pressed="editor.isActive('link')" @click="openLink"
+      >{{ t('رابط') }}</button>
       <button
         type="button" class="h-8 px-2 rounded-md text-sm text-sand-700 hover:bg-sand-100"
-        title="صورة داخل النصّ" aria-label="صورة داخل النصّ" :disabled="uploading" @click="fileInput?.click()"
-      >{{ uploading ? 'يُرفع…' : 'صورة' }}</button>
+        :title="t('صورة داخل النصّ')" :aria-label="t('صورة داخل النصّ')" :disabled="uploading" @click="fileInput?.click()"
+      >{{ uploading ? t('يُرفع…') : t('صورة') }}</button>
       <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" tabindex="-1" @change="insertImage" />
       <button
         type="button" class="h-8 px-2 rounded-md text-sm text-sand-700 hover:bg-sand-100"
-        title="فاصل" aria-label="فاصل" @click="editor.chain().focus().setHorizontalRule().run()"
-      >فاصل</button>
+        :title="t('فاصل')" :aria-label="t('فاصل')" @click="editor.chain().focus().setHorizontalRule().run()"
+      >{{ t('فاصل') }}</button>
 
       <span class="ms-auto flex items-center gap-1">
-        <button type="button" class="h-8 w-8 rounded-md text-sand-600 hover:bg-sand-100 disabled:opacity-40" title="تراجع (Ctrl+Z)" aria-label="تراجع"
+        <button type="button" class="h-8 w-8 rounded-md text-sand-600 hover:bg-sand-100 disabled:opacity-40" :title="t('تراجع (Ctrl+Z)')" :aria-label="pick('تراجع', 'Undo')"
                 :disabled="!editor.can().undo()" @click="editor.chain().focus().undo().run()">↶</button>
-        <button type="button" class="h-8 w-8 rounded-md text-sand-600 hover:bg-sand-100 disabled:opacity-40" title="إعادة (Ctrl+Y)" aria-label="إعادة"
+        <button type="button" class="h-8 w-8 rounded-md text-sand-600 hover:bg-sand-100 disabled:opacity-40" :title="t('إعادة (Ctrl+Y)')" :aria-label="t('إعادة')"
                 :disabled="!editor.can().redo()" @click="editor.chain().focus().redo().run()">↷</button>
       </span>
 
       <!-- شريط الرابط -->
       <form v-if="linking" class="basis-full flex items-center gap-2 pt-2" @submit.prevent="applyLink">
-        <label class="sr-only" for="rteLink">عنوان الرابط</label>
+        <label class="sr-only" for="rteLink">{{ t('عنوان الرابط') }}</label>
         <input id="rteLink" ref="linkInput" v-model="linkUrl" dir="ltr" class="input !py-1.5 flex-1" placeholder="https://…" @keydown.esc.prevent="linking = false" />
-        <button class="btn btn-primary !py-1.5 text-sm" type="submit">{{ linkUrl ? 'طبّق' : 'أزل الرابط' }}</button>
-        <button class="btn btn-ghost !py-1.5 text-sm" type="button" @click="linking = false">إلغاء</button>
+        <button class="btn btn-primary !py-1.5 text-sm" type="submit">{{ linkUrl ? t('طبّق') : t('أزل الرابط') }}</button>
+        <button class="btn btn-ghost !py-1.5 text-sm" type="button" @click="linking = false">{{ t('إلغاء') }}</button>
       </form>
     </div>
 

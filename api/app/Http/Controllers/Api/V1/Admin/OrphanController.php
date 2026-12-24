@@ -14,6 +14,7 @@ use App\Http\Resources\OrphanResource;
 use App\Models\Family;
 use App\Models\Orphan;
 use App\Models\Sponsorship;
+use App\Support\Locale;
 use App\Support\StaffScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -48,9 +49,15 @@ class OrphanController extends Controller
             ? $request->string('sort')->toString()
             : 'created_at';
 
+        // الاتجاهان متّحدان عمداً: `ORDER BY <sort> DESC, id ASC` يمنع المحرّك من
+        // قراءة الفهرس عكسياً فيسقط إلى filesort على كل الصفوف المطابقة. و`id`
+        // يبقى فاصلاً حاسماً لثبات الترقيم لأنه فريد، أيّاً كان اتجاهه.
+        // يحرسه tests/Feature/OrphanGridSortTest.php.
+        $dir = $request->string('dir')->toString() === 'asc' ? 'asc' : 'desc';
+
         $orphans = $query
-            ->orderBy($sort, $request->string('dir')->toString() === 'asc' ? 'asc' : 'desc')
-            ->orderBy('id')
+            ->orderBy($sort, $dir)
+            ->orderBy('id', $dir)
             ->paginate($this->perPage($request, 20))
             ->withQueryString();
 
@@ -152,7 +159,7 @@ class OrphanController extends Controller
             $out = fopen('php://output', 'w');
             // BOM: بدونه يفتح Excel العربية رموزاً
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['المعرّف', 'الاسم', 'العمر', 'الجنس', 'الدولة', 'البرنامج', 'الحالة', 'عاجل', 'موثّق', 'منشور', 'الحاجة الشهرية', 'نسبة التمويل']);
+            fputcsv($out, [__('المعرّف'), __('الاسم'), __('العمر'), __('الجنس'), __('الدولة'), __('البرنامج'), __('الحالة'), __('عاجل'), __('موثّق'), __('منشور'), __('الحاجة الشهرية'), __('نسبة التمويل')]);
 
             $query->chunk(200, function ($rows) use ($out): void {
                 foreach ($rows as $o) {
@@ -161,12 +168,12 @@ class OrphanController extends Controller
                         $o->full_name,
                         $o->age,
                         $o->gender->label(),
-                        $o->family?->country?->name_ar,
-                        $o->program?->name_ar,
+                        ($c = $o->family?->country) ? Locale::pick($c->name_ar, $c->name_en) : null,
+                        $o->program ? Locale::pick($o->program->name_ar, $o->program->name_en) : null,
                         $o->status->label(),
-                        $o->is_urgent ? 'نعم' : 'لا',
-                        $o->verified_at ? 'نعم' : 'لا',
-                        $o->published_at ? 'نعم' : 'لا',
+                        $o->is_urgent ? __('نعم') : __('لا'),
+                        $o->verified_at ? __('نعم') : __('لا'),
+                        $o->published_at ? __('نعم') : __('لا'),
                         number_format((float) $o->monthly_need, 2, '.', ''),
                         $o->funded_percent.'%',
                     ]);
@@ -224,7 +231,7 @@ class OrphanController extends Controller
         });
 
         return response()->json([
-            'message' => 'أُنشئ الملف. ارفع مستندات التحقق ثم وثّقه لينشر.',
+            'message' => __('أُنشئ الملف. ارفع مستندات التحقق ثم وثّقه لينشر.'),
             'data' => new OrphanResource($orphan->load(['program', 'family'])),
         ], 201);
     }
@@ -254,7 +261,7 @@ class OrphanController extends Controller
         abort_if(
             $orphan->verified_at !== null && $changed->isNotEmpty() && ! $user->isAdmin(),
             422,
-            'هذا ملف موثّق: الاسم وتاريخ الميلاد والأسرة يغيّرها المدير وحده.',
+            __('هذا ملف موثّق: الاسم وتاريخ الميلاد والأسرة يغيّرها المدير وحده.'),
         );
 
         if ($request->hasFile('photo')) {
@@ -268,7 +275,7 @@ class OrphanController extends Controller
         $orphan->update($data);
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
+            'message' => __('حُفظت التعديلات.'),
             'data' => new OrphanResource($orphan->fresh()->load(['program', 'family'])),
         ]);
     }
@@ -287,13 +294,13 @@ class OrphanController extends Controller
             'status' => ['required', Rule::in([OrphanStatus::Graduated->value, OrphanStatus::Deceased->value])],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
-            'reason.required' => 'اكتب سبب تغيير المسار، يبقى في سجل الملف.',
+            'reason.required' => __('اكتب سبب تغيير المسار، يبقى في سجل الملف.'),
         ]);
 
         abort_if(
             in_array($orphan->status, [OrphanStatus::Deceased, OrphanStatus::Withdrawn], true),
             422,
-            'مسار هذا الملف مغلق.',
+            __('مسار هذا الملف مغلق.'),
         );
 
         $old = $orphan->status->value;
@@ -330,7 +337,7 @@ class OrphanController extends Controller
             ->log('غيّر مسار الملف');
 
         return response()->json([
-            'message' => 'غُيّر مسار الملف وأُخفي من الموقع.'.($ended > 0 ? " وأُنهيت كفالاته ({$ended}) وتوقف الخصم." : ''),
+            'message' => __('غُيّر مسار الملف وأُخفي من الموقع.').($ended > 0 ? __(' وأُنهيت كفالاته (:count) وتوقف الخصم.', ['count' => $ended]) : ''),
             'sponsorships_ended' => $ended,
             'data' => new OrphanResource($orphan->fresh()->load(['program', 'family'])),
         ]);
@@ -341,7 +348,7 @@ class OrphanController extends Controller
         $this->authorize('verify', $orphan);
 
         return response()->json([
-            'message' => 'وُثّق الملف.',
+            'message' => __('وُثّق الملف.'),
             'data' => new OrphanResource($action->verify($orphan, request()->user())),
         ]);
     }
@@ -351,7 +358,7 @@ class OrphanController extends Controller
         $this->authorize('publish', $orphan);
 
         return response()->json([
-            'message' => 'نُشر الملف على الموقع.',
+            'message' => __('نُشر الملف على الموقع.'),
             'data' => new OrphanResource($action->publish($orphan)),
         ]);
     }
@@ -361,7 +368,7 @@ class OrphanController extends Controller
         $this->authorize('publish', $orphan);
 
         return response()->json([
-            'message' => 'أُخفي الملف عن الموقع.',
+            'message' => __('أُخفي الملف عن الموقع.'),
             'data' => new OrphanResource($action->unpublish($orphan)),
         ]);
     }
@@ -374,7 +381,7 @@ class OrphanController extends Controller
         $orphan->update(['status' => OrphanStatus::Withdrawn, 'published_at' => null]);
         $orphan->delete();
 
-        return response()->json(['message' => 'أُرشف الملف. السجل المالي المرتبط به باقٍ كما هو.']);
+        return response()->json(['message' => __('أُرشف الملف. السجل المالي المرتبط به باقٍ كما هو.')]);
     }
 
     private function nextReference(): string

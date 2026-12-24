@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Support\Locale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,7 +31,7 @@ class FamilyResource extends JsonResource
             'association_id' => $this->association_id,
             'association' => $this->whenLoaded('association', fn () => $this->association ? [
                 'id' => $this->association->id,
-                'name' => $this->association->name_ar,
+                'name' => $this->association->displayName(),
                 'status' => $this->association->status->value,
                 'status_label' => $this->association->status->label(),
             ] : null),
@@ -44,7 +45,7 @@ class FamilyResource extends JsonResource
             'country' => new CountryResource($this->whenLoaded('country')),
             'city' => $this->whenLoaded('city', fn () => [
                 'id' => $this->city?->id,
-                'name' => $this->city?->name_ar,
+                'name' => $this->city ? Locale::pick($this->city->name_ar, $this->city->name_en) : null,
             ]),
             'guardian' => $this->whenLoaded('guardian', fn () => [
                 'id' => $this->guardian->id,

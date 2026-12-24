@@ -31,7 +31,7 @@ class AssociationController extends Controller
 
         $rows = $this->filtered($request)
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
-            ->with('country:id,name_ar')
+            ->with('country:id,name_ar,name_en')
             ->withCount(['families', 'staff'])
             ->addSelect(['children_count' => DB::table('orphans')
                 ->join('families', 'families.id', '=', 'orphans.family_id')
@@ -63,7 +63,7 @@ class AssociationController extends Controller
         abort_unless($request->user()->isAdmin(), 403);
 
         return response()->json(['data' => new AssociationResource(
-            $association->load(['country:id,name_ar', 'city:id,name_ar', 'verifier:id,name'])->loadCount(['families', 'staff']),
+            $association->load(['country:id,name_ar,name_en', 'city:id,name_ar,name_en', 'verifier:id,name'])->loadCount(['families', 'staff']),
         )]);
     }
 
@@ -79,8 +79,8 @@ class AssociationController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'سُجّلت الجمعية قيد المراجعة. وثّقها حين تكتمل أوراقها.',
-            'data' => new AssociationResource($association->load('country:id,name_ar')),
+            'message' => __('سُجّلت الجمعية قيد المراجعة. وثّقها حين تكتمل أوراقها.'),
+            'data' => new AssociationResource($association->load('country:id,name_ar,name_en')),
         ], 201);
     }
 
@@ -91,8 +91,8 @@ class AssociationController extends Controller
         $association->update($request->validate($this->rules($request, partial: true)));
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
-            'data' => new AssociationResource($association->fresh()->load('country:id,name_ar')),
+            'message' => __('حُفظت التعديلات.'),
+            'data' => new AssociationResource($association->fresh()->load('country:id,name_ar,name_en')),
         ]);
     }
 
@@ -115,8 +115,8 @@ class AssociationController extends Controller
         ]);
 
         $missing = array_filter([
-            $association->safeguarding_signed_at === null ? 'لم توقّع الجمعية سياسة حماية الطفل.' : null,
-            $association->family_care_attested_at === null ? 'لم تُقرّ الجمعية بأن أطفالها في أسرهم.' : null,
+            $association->safeguarding_signed_at === null ? __('لم توقّع الجمعية سياسة حماية الطفل.') : null,
+            $association->family_care_attested_at === null ? __('لم تُقرّ الجمعية بأن أطفالها في أسرهم.') : null,
         ]);
         if ($missing !== []) {
             throw ValidationException::withMessages(['status' => array_values($missing)]);
@@ -130,8 +130,8 @@ class AssociationController extends Controller
         ])->save();
 
         return response()->json([
-            'message' => 'وُثّقت الجمعية. صار نشر أطفالها ممكناً.',
-            'data' => new AssociationResource($association->fresh()->load('country:id,name_ar')),
+            'message' => __('وُثّقت الجمعية. صار نشر أطفالها ممكناً.'),
+            'data' => new AssociationResource($association->fresh()->load('country:id,name_ar,name_en')),
         ]);
     }
 
@@ -141,14 +141,14 @@ class AssociationController extends Controller
         abort_unless($request->user()->isAdmin(), 403);
 
         $validated = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']], [
-            'reason.required' => 'اكتب سبب الإيقاف: يُسجَّل ويقرؤه من يراجع الجمعية بعدك.',
+            'reason.required' => __('اكتب سبب الإيقاف: يُسجَّل ويقرؤه من يراجع الجمعية بعدك.'),
         ]);
 
         $association->update(['status' => AssociationStatus::Suspended, 'suspension_reason' => $validated['reason']]);
 
         return response()->json([
-            'message' => 'أُوقفت الجمعية وأُخفي أطفالها من الموقع. كفالاتهم القائمة مستمرة.',
-            'data' => new AssociationResource($association->fresh()->load('country:id,name_ar')),
+            'message' => __('أُوقفت الجمعية وأُخفي أطفالها من الموقع. كفالاتهم القائمة مستمرة.'),
+            'data' => new AssociationResource($association->fresh()->load('country:id,name_ar,name_en')),
         ]);
     }
 

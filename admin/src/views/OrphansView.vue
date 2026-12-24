@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { money, num, years, EMPTY } from '@/utils/format'
 import { saveBlob } from '@/utils/download'
+import { t } from '@/i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import StatusTabs from '@/components/StatusTabs.vue'
@@ -30,13 +31,13 @@ const { items, meta, loading, filters, reset, load, error } = useResource(admin.
 
 /** الحالات بترتيب مسار الملف؛ النادرة تظهر حين يكون لها ملفات */
 const STATUSES = [
-  { value: 'active', label: 'نشط' },
-  { value: 'pending_verification', label: 'بانتظار التوثيق' },
-  { value: 'draft', label: 'مسوّدة' },
-  { value: 'fully_funded', label: 'مكتمل التمويل' },
-  { value: 'graduated', label: 'متخرّج', rare: true },
-  { value: 'withdrawn', label: 'منسحب', rare: true },
-  { value: 'deceased', label: 'متوفّى', rare: true },
+  { value: 'active', label: t('نشط') },
+  { value: 'pending_verification', label: t('بانتظار التوثيق') },
+  { value: 'draft', label: t('مسوّدة') },
+  { value: 'fully_funded', label: t('مكتمل التمويل') },
+  { value: 'graduated', label: t('متخرّج'), rare: true },
+  { value: 'withdrawn', label: t('منسحب'), rare: true },
+  { value: 'deceased', label: t('متوفّى'), rare: true },
 ]
 
 /**
@@ -44,13 +45,13 @@ const STATUSES = [
  * يأخذان عرضاً من التمويل، وهو ما يُقرأ الجدول من أجله.
  */
 const columns = [
-  { key: 'first_name', label: 'الطفل', sortable: true },
-  { key: 'age', label: 'العمر', sortable: true, sortKey: 'date_of_birth' },
-  { key: 'country', label: 'الدولة' },
-  { key: 'program', label: 'البرنامج' },
-  { key: 'funded_percent', label: 'التمويل', sortable: true },
-  { key: 'monthly_need', label: 'الحاجة الشهرية', align: 'end', sortable: true },
-  { key: 'status', label: 'الحالة' },
+  { key: 'first_name', label: t('الطفل'), sortable: true },
+  { key: 'age', label: t('العمر'), sortable: true, sortKey: 'date_of_birth' },
+  { key: 'country', label: t('الدولة') },
+  { key: 'program', label: t('البرنامج') },
+  { key: 'funded_percent', label: t('التمويل'), sortable: true },
+  { key: 'monthly_need', label: t('الحاجة الشهرية'), align: 'end', sortable: true },
+  { key: 'status', label: t('الحالة') },
 ]
 
 /** نقرة على عمود: ترتيبه تنازلياً، والثانية تعكسه. والعمر عكس تاريخ الميلاد */
@@ -76,10 +77,10 @@ const remaining = (row) => Math.max(0, (row.monthly_need ?? 0) - (row.funded_amo
 
 /** سطر الرأس: العدد، ثم العاجل، ثم فجوة التمويل. أرقام تُقرأ لا بطاقات تُعدّ */
 const subtitle = computed(() => {
-  if (loading.value && !meta.value.total) return 'جارٍ التحميل…'
-  const parts = [`${num(meta.value.total)} حالة`]
-  if (meta.value.urgent_count) parts.push(`${num(meta.value.urgent_count)} عاجلة`)
-  if (meta.value.funding_gap) parts.push(`ينقص النشطين ${money(meta.value.funding_gap)} شهرياً`)
+  if (loading.value && !meta.value.total) return t('جارٍ التحميل…')
+  const parts = [t('{n} حالة', { n: num(meta.value.total) })]
+  if (meta.value.urgent_count) parts.push(t('{n} عاجلة', { n: num(meta.value.urgent_count) }))
+  if (meta.value.funding_gap) parts.push(t('ينقص النشطين {amount} شهرياً', { amount: money(meta.value.funding_gap) }))
   return parts.join(' · ')
 })
 
@@ -93,7 +94,7 @@ async function exportCsv() {
     const params = Object.fromEntries(Object.entries(filters).filter(([k, v]) => v !== '' && v !== false && !['page', 'sort', 'dir'].includes(k)))
     saveBlob(await admin.orphans.export(params), 'orphans.csv')
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر التصدير.')
+    ui.error(e.userMessage ?? t('تعذّر التصدير.'))
   } finally {
     exporting.value = false
   }
@@ -129,18 +130,18 @@ onMounted(loadReferences)
 <template>
   <div>
     <NewArrivalsBar @refresh="load" />
-    <PageHeader title="الأيتام" :subtitle="subtitle">
+    <PageHeader :title="t('الأيتام')" :subtitle="subtitle">
       <template #actions>
         <button class="btn btn-outline" type="button" :disabled="exporting || !meta.total" @click="exportCsv">
           <BaseIcon :name="exporting ? 'loader' : 'download'" :size="16" :class="exporting ? 'animate-spin' : ''" />
-          تصدير
+          {{ t('تصدير') }}
         </button>
         <button
           v-if="auth.can('orphans.create')" class="btn btn-primary" type="button"
           @click="formOpen = true"
         >
           <BaseIcon name="plus" :size="16" />
-          ملف جديد
+          {{ t('ملف جديد') }}
         </button>
       </template>
     </PageHeader>
@@ -148,33 +149,33 @@ onMounted(loadReferences)
     <StatusTabs
       v-model="filters.status" :options="STATUSES"
       :counts="meta.status_counts ?? {}" :total="meta.all_count ?? null"
-      label="حالة الملف"
+      :label="t('حالة الملف')"
     />
 
-    <FilterBar v-model:search="filters.q" search-placeholder="ابحث بالاسم أو المعرّف أو رمز الأسرة…" :dirty="dirty" @reset="reset">
-      <select v-if="countries.length" v-model="filters.country_id" class="input !w-auto text-sm" aria-label="الدولة">
-        <option value="">كل الدول</option>
+    <FilterBar v-model:search="filters.q" :search-placeholder="t('ابحث بالاسم أو المعرّف أو رمز الأسرة…')" :dirty="dirty" @reset="reset">
+      <select v-if="countries.length" v-model="filters.country_id" class="input !w-auto text-sm" :aria-label="t('الدولة')">
+        <option value="">{{ t('كل الدول') }}</option>
         <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.name }}</option>
       </select>
 
-      <select v-if="programs.length" v-model="filters.program_id" class="input !w-auto text-sm" aria-label="البرنامج">
-        <option value="">كل البرامج</option>
+      <select v-if="programs.length" v-model="filters.program_id" class="input !w-auto text-sm" :aria-label="t('البرنامج')">
+        <option value="">{{ t('كل البرامج') }}</option>
         <option v-for="p in programs" :key="p.id" :value="p.id">{{ p.name }}</option>
       </select>
 
       <button type="button" class="chip" :aria-pressed="filters.urgent" @click="filters.urgent = !filters.urgent">
-        <BaseIcon name="alert" :size="14" /> عاجل
+        <BaseIcon name="alert" :size="14" /> {{ t('عاجل') }}
       </button>
       <button type="button" class="chip" :aria-pressed="filters.unfunded" @click="filters.unfunded = !filters.unfunded">
-        يحتاج كافلاً
+        {{ t('يحتاج كافلاً') }}
       </button>
       <button type="button" class="chip" :aria-pressed="filters.unverified" @click="filters.unverified = !filters.unverified">
-        بلا توثيق
+        {{ t('بلا توثيق') }}
       </button>
 
       <!-- يصل من شريط تغطية التقارير؛ يُرى ويُزال لا يختفي في الرابط -->
       <button v-if="filters.missing_report" type="button" class="chip" aria-pressed="true" @click="filters.missing_report = ''">
-        بلا تقرير للربع {{ filters.missing_report.split('-')[1] }} من {{ filters.missing_report.split('-')[0] }}
+        {{ t('بلا تقرير للربع {q} من {year}', { q: filters.missing_report.split('-')[1], year: filters.missing_report.split('-')[0] }) }}
         <BaseIcon name="close" :size="12" />
       </button>
     </FilterBar>
@@ -182,7 +183,7 @@ onMounted(loadReferences)
     <DataTable :error="error" @retry="load"
       :columns="columns" :rows="items" :loading="loading"
       :sort="filters.sort" :dir="filters.dir" @sort="onSort"
-      :empty-text="dirty ? 'لا ملفات تطابق هذه الفلاتر.' : 'لا ملفات بعد.'"
+      :empty-text="dirty ? t('لا ملفات تطابق هذه الفلاتر.') : t('لا ملفات بعد.')"
       clickable @row-click="(r) => router.push(`/orphans/${r.id}`)"
     >
       <template #first_name="{ row }">
@@ -200,7 +201,7 @@ onMounted(loadReferences)
               <RouterLink :to="`/orphans/${row.id}`" class="font-medium text-sand-900 hover:text-clay-700 truncate" @click.stop>
                 {{ row.full_name ?? row.first_name }}
               </RouterLink>
-              <span v-if="row.is_urgent" class="badge bg-rose-600/10 text-rose-700 !px-1.5">عاجل</span>
+              <span v-if="row.is_urgent" class="badge bg-rose-600/10 text-rose-700 !px-1.5">{{ t('عاجل') }}</span>
             </span>
             <span class="block num text-xs text-sand-500">{{ row.reference_code }}</span>
           </span>
@@ -216,19 +217,19 @@ onMounted(loadReferences)
         <div v-if="['active', 'fully_funded'].includes(row.status)" class="min-w-36">
           <FundingBar :percent="row.funded_percent" />
           <p v-if="remaining(row) > 0.009" class="text-xs text-sand-500 mt-1">
-            ينقصه <span class="num text-sand-700">{{ money(remaining(row)) }}</span>
+            {{ t('ينقصه') }} <span class="num text-sand-700">{{ money(remaining(row)) }}</span>
           </p>
         </div>
-        <span v-else class="text-xs text-sand-400">لم يُنشر بعد</span>
+        <span v-else class="text-xs text-sand-400">{{ t('لم يُنشر بعد') }}</span>
       </template>
 
       <template #monthly_need="{ row }"><span class="num">{{ money(row.monthly_need) }}</span></template>
       <template #status="{ row }"><StatusBadge :label="row.status_label" :value="row.status" /></template>
 
       <template #empty-action>
-        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">مسح الفلاتر</button>
+        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">{{ t('مسح الفلاتر') }}</button>
         <button v-else-if="auth.can('orphans.create')" class="btn btn-primary mt-4" type="button" @click="formOpen = true">
-          <BaseIcon name="plus" :size="16" /> أنشئ أول ملف
+          <BaseIcon name="plus" :size="16" /> {{ t('أنشئ أول ملف') }}
         </button>
       </template>
     </DataTable>

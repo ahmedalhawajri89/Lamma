@@ -132,7 +132,7 @@ Arabic is the default and the keys are the Arabic text itself (`__('…')` in Bl
 
 ## Design
 
-Teal `#0f5c5c`, gold `#e0a63b` and a warm sand ground `#f7f5f0`, with dark mode. Readex Pro for headings and IBM Plex Sans Arabic for text, chosen over the usual Cairo/Tajawal. No gradients, logical CSS properties throughout so RTL and LTR share one stylesheet, and reduced motion respected.
+Deep green `#064E3B` for the brand, a darker `#0B302B` for featured sections and `#176B56` for icons and interactive elements; warm gold `#D5A85C` for highlights and a lighter `#E8C78F` for the sponsor buttons; an ivory ground `#F8F5EF` with beige `#E9DFD0` for secondary surfaces; charcoal `#202B29` for text and `#6B7280` for descriptions. Dark mode included. The logo is an inline SVG (three leaves, two green holding a gold one) that follows the theme, with a Tajawal wordmark. Readex Pro for headings and IBM Plex Sans Arabic for text. No gradients, logical CSS properties throughout so RTL and LTR share one stylesheet, and reduced motion respected.
 
 ---
 

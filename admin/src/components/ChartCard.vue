@@ -2,6 +2,7 @@
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import Chart from 'chart.js/auto'
 import { INK } from '@/utils/palette'
+import { intl, isAr, dir } from '@/i18n'
 
 /**
  * غلاف Chart.js.
@@ -28,16 +29,16 @@ const base = {
   responsive: true,
   maintainAspectRatio: false,
   animation: reduced ? false : { duration: 500 },
-  locale: 'ar',
+  locale: intl,
   plugins: {
     legend: {
-      rtl: true,
-      textDirection: 'rtl',
+      rtl: isAr,
+      textDirection: dir,
       labels: { usePointStyle: true, boxWidth: 8, font: { family: 'IBM Plex Sans Arabic', size: 12 } },
     },
     tooltip: {
-      rtl: true,
-      textDirection: 'rtl',
+      rtl: isAr,
+      textDirection: dir,
       backgroundColor: INK.primary,
       titleFont: { family: 'IBM Plex Sans Arabic' },
       bodyFont: { family: 'IBM Plex Sans Arabic' },
@@ -46,9 +47,9 @@ const base = {
     },
   },
   scales: {
-    x: { reverse: true, grid: { display: false }, ticks: { font: { family: 'IBM Plex Sans Arabic', size: 11 } } },
+    x: { reverse: isAr, grid: { display: false }, ticks: { font: { family: 'IBM Plex Sans Arabic', size: 11 } } },
     y: {
-      position: 'right',
+      position: isAr ? 'right' : 'left',
       grid: { color: INK.grid },
       border: { display: false },
       ticks: { font: { family: 'IBM Plex Sans Arabic', size: 11 }, padding: 8 },

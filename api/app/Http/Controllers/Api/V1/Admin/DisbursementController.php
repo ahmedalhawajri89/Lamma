@@ -10,6 +10,7 @@ use App\Http\Resources\DisbursementResource;
 use App\Models\Disbursement;
 use App\Models\DisbursementCategory;
 use App\Models\Setting;
+use App\Support\Locale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class DisbursementController extends Controller
 
         $items = $this->filtered($request)
             ->with([
-                'category:id,slug,name_ar,color,is_overhead',
+                'category:id,slug,name_ar,name_en,color,is_overhead',
                 'orphan:id,reference_code,first_name',
                 'recorder:id,name', 'approver:id,name',
             ])
@@ -74,10 +75,10 @@ class DisbursementController extends Controller
 
         $byCategory = (clone $base)->whereNotNull('approved_at')->toBase()
             ->join('disbursement_categories as c', 'c.id', '=', 'disbursements.category_id')
-            ->groupBy('c.id', 'c.name_ar', 'c.color', 'c.is_overhead')
+            ->groupBy('c.id', 'c.name_ar', 'c.name_en', 'c.color', 'c.is_overhead')
             ->orderByDesc(DB::raw('SUM(disbursements.amount_base)'))
-            ->get(['c.id', 'c.name_ar as name', 'c.color', 'c.is_overhead', DB::raw('SUM(disbursements.amount_base) as total')])
-            ->map(fn ($r) => ['id' => (int) $r->id, 'name' => $r->name, 'color' => $r->color, 'is_overhead' => (bool) $r->is_overhead, 'total' => round((float) $r->total, 2)]);
+            ->get(['c.id', 'c.name_ar', 'c.name_en', 'c.color', 'c.is_overhead', DB::raw('SUM(disbursements.amount_base) as total')])
+            ->map(fn ($r) => ['id' => (int) $r->id, 'name' => Locale::pick($r->name_ar, $r->name_en), 'color' => $r->color, 'is_overhead' => (bool) $r->is_overhead, 'total' => round((float) $r->total, 2)]);
 
         $approved = $byCategory->sum('total');
         $overhead = $byCategory->where('is_overhead', true)->sum('total');
@@ -126,7 +127,7 @@ class DisbursementController extends Controller
 
         $status = $request->string('status')->toString();
         $query = $this->filtered($request)
-            ->with(['category:id,name_ar', 'orphan:id,reference_code,first_name', 'recorder:id,name', 'approver:id,name'])
+            ->with(['category:id,name_ar,name_en', 'orphan:id,reference_code,first_name', 'recorder:id,name', 'approver:id,name'])
             ->when($status === 'pending', fn ($q) => $q->whereNull('approved_at'))
             ->when($status === 'approved', fn ($q) => $q->whereNotNull('approved_at'))
             ->orderBy('spent_on');
@@ -139,20 +140,20 @@ class DisbursementController extends Controller
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['التاريخ', 'البند', 'الطفل', 'البيان', 'المبلغ', 'العملة', 'سعر الصرف', 'بالدولار', 'إيصال', 'سجّله', 'اعتمده', 'تاريخ الاعتماد']);
+            fputcsv($out, [__('التاريخ'), __('البند'), __('الطفل'), __('البيان'), __('المبلغ'), __('العملة'), __('سعر الصرف'), __('بالدولار'), __('إيصال'), __('سجّله'), __('اعتمده'), __('تاريخ الاعتماد')]);
 
             $query->chunk(500, function ($rows) use ($out): void {
                 foreach ($rows as $d) {
                     fputcsv($out, [
                         $d->spent_on->toDateString(),
-                        $d->category?->name_ar,
-                        $d->orphan ? "{$d->orphan->first_name} ({$d->orphan->reference_code})" : 'مصروف عام',
+                        $d->category ? Locale::pick($d->category->name_ar, $d->category->name_en) : null,
+                        $d->orphan ? "{$d->orphan->first_name} ({$d->orphan->reference_code})" : __('مصروف عام'),
                         $d->description,
                         number_format((float) $d->amount, 2, '.', ''),
                         $d->currency,
                         $d->fx_rate,
                         number_format((float) $d->amount_base, 2, '.', ''),
-                        $d->receipt_path ? 'نعم' : 'لا',
+                        $d->receipt_path ? __('نعم') : __('لا'),
                         $d->recorder?->name,
                         $d->approver?->name,
                         $d->approved_at?->timezone(config('kafala.display_timezone'))->format('Y-m-d'),
@@ -172,7 +173,7 @@ class DisbursementController extends Controller
             'data' => DisbursementCategory::active()->get()->map(fn ($c): array => [
                 'id' => $c->id,
                 'slug' => $c->slug,
-                'name' => $c->name_ar,
+                'name' => Locale::pick($c->name_ar, $c->name_en),
                 'color' => $c->color,
                 'is_overhead' => $c->is_overhead,
             ]),
@@ -204,7 +205,7 @@ class DisbursementController extends Controller
 
             if ($twin !== null) {
                 return response()->json([
-                    'message' => 'سجّلت صرفاً مطابقاً قبل قليل. إن كان صرفاً ثانياً فعلاً فأكّد التسجيل.',
+                    'message' => __('سجّلت صرفاً مطابقاً قبل قليل. إن كان صرفاً ثانياً فعلاً فأكّد التسجيل.'),
                     'duplicate_of' => $twin->id,
                 ], 409);
             }
@@ -224,7 +225,7 @@ class DisbursementController extends Controller
         $this->flush($disbursement->spent_on->year);
 
         return response()->json([
-            'message' => 'سُجّل الصرف. يحتاج اعتماداً قبل أن يدخل تقارير الشفافية.',
+            'message' => __('سُجّل الصرف. يحتاج اعتماداً قبل أن يدخل تقارير الشفافية.'),
             'data' => new DisbursementResource($disbursement->load(['category', 'orphan'])),
         ], 201);
     }
@@ -240,7 +241,7 @@ class DisbursementController extends Controller
 
         DB::transaction(function () use ($request, $disbursement): void {
             $locked = Disbursement::query()->lockForUpdate()->findOrFail($disbursement->id);
-            abort_if($locked->approved_at !== null, 409, 'اعتُمد هذا الصرف من قبل.');
+            abort_if($locked->approved_at !== null, 409, __('اعتُمد هذا الصرف من قبل.'));
 
             $locked->update(['approved_by' => $request->user()->id, 'approved_at' => now()]);
         });
@@ -250,7 +251,7 @@ class DisbursementController extends Controller
         $this->flush($disbursement->spent_on->year);
 
         return response()->json([
-            'message' => 'اعتُمد الصرف. صار جزءاً من أرقام الشفافية المنشورة.',
+            'message' => __('اعتُمد الصرف. صار جزءاً من أرقام الشفافية المنشورة.'),
             'data' => new DisbursementResource($disbursement->load(['category', 'orphan', 'approver'])),
         ]);
     }
@@ -285,7 +286,7 @@ class DisbursementController extends Controller
         $this->flush($oldYear, $disbursement->spent_on->year);
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
+            'message' => __('حُفظت التعديلات.'),
             'data' => new DisbursementResource($disbursement->fresh()->load('category')),
         ]);
     }
@@ -296,7 +297,7 @@ class DisbursementController extends Controller
         $this->authorize('viewReceipt', $disbursement);
 
         $disk = Storage::disk(config('kafala.uploads.disk'));
-        abort_unless($disbursement->receipt_path && $disk->exists($disbursement->receipt_path), 404, 'لا إيصال لهذا الصرف.');
+        abort_unless($disbursement->receipt_path && $disk->exists($disbursement->receipt_path), 404, __('لا إيصال لهذا الصرف.'));
 
         return $disk->response($disbursement->receipt_path);
     }

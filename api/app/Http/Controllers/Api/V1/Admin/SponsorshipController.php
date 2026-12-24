@@ -181,7 +181,7 @@ class SponsorshipController extends Controller
         );
 
         return response()->json([
-            'message' => 'أُنشئت الكفالة.',
+            'message' => __('أُنشئت الكفالة.'),
             'data' => new SponsorshipResource($sponsorship->load(['orphan', 'sponsor.user', 'program'])),
         ], 201);
     }
@@ -207,7 +207,7 @@ class SponsorshipController extends Controller
         $current = $sponsorship->status;
 
         // المنتهية والملغاة سجلٌّ مغلق: إحياؤها كان يتجاوز فحص التمويل والقفل
-        abort_unless($current->isLive(), 422, 'هذه كفالة منتهية. لا تُعدَّل.');
+        abort_unless($current->isLive(), 422, __('هذه كفالة منتهية. لا تُعدَّل.'));
 
         /*
          * الانتقالات المسموحة هنا: نشطة ⇄ موقوفة. أما «بانتظار الدفع» فتتفعّل
@@ -224,8 +224,8 @@ class SponsorshipController extends Controller
                 in_array($status, $allowed[$current->value] ?? [], true),
                 422,
                 $current === SponsorshipStatus::Pending
-                    ? 'الكفالة تتفعّل بأول دفعة تصل، لا من هنا.'
-                    : 'لا يمكن نقل الكفالة إلى هذه الحالة.',
+                    ? __('الكفالة تتفعّل بأول دفعة تصل، لا من هنا.')
+                    : __('لا يمكن نقل الكفالة إلى هذه الحالة.'),
             );
         }
 
@@ -244,7 +244,7 @@ class SponsorshipController extends Controller
 
                 if ((float) $validated['monthly_amount'] > $room) {
                     throw ValidationException::withMessages([
-                        'monthly_amount' => 'المبلغ يتجاوز ما تبقّى من حاجة الطفل ($'.number_format(max(0, $room), 2).').',
+                        'monthly_amount' => __('المبلغ يتجاوز ما تبقّى من حاجة الطفل ($:amount).', ['amount' => number_format(max(0, $room), 2)]),
                     ]);
                 }
 
@@ -280,7 +280,7 @@ class SponsorshipController extends Controller
         });
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
+            'message' => __('حُفظت التعديلات.'),
             'data' => new SponsorshipResource($sponsorship->fresh()->load(['orphan', 'sponsor.user', 'program'])),
         ]);
     }
@@ -291,12 +291,12 @@ class SponsorshipController extends Controller
 
         // الموظف يذكر سبب الإلغاء: هو ما يُقرأ في السجل بعد سنة (والكافل في بوابته اختياري)
         $request->validate(['reason' => ['required', 'string', 'min:5', 'max:255']], [
-            'reason.required' => 'اذكر سبب الإلغاء، يبقى في سجل الكفالة.',
-            'reason.min' => 'وضّح سبب الإلغاء أكثر.',
+            'reason.required' => __('اذكر سبب الإلغاء، يبقى في سجل الكفالة.'),
+            'reason.min' => __('وضّح سبب الإلغاء أكثر.'),
         ]);
 
         $action->handle($sponsorship, $request->string('reason')->toString() ?: null);
 
-        return response()->json(['message' => 'أُلغيت الكفالة.']);
+        return response()->json(['message' => __('أُلغيت الكفالة.')]);
     }
 }

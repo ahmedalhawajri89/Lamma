@@ -1,5 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import { useUiStore } from '@/stores/ui'
+import { t } from '@/i18n'
 
 /**
  * حالة نموذج واحد: القيم، وأخطاء الحقول، والإرسال.
@@ -79,7 +80,7 @@ export function useForm(initial, submitter, options = {}) {
 
       dirty.value = false
       if (options.successMessage !== false) {
-        ui.success(data?.message ?? options.successMessage ?? 'حُفظ.')
+        ui.success(data?.message ?? options.successMessage ?? t('حُفظ.'))
       }
 
       return data?.data ?? data ?? true
@@ -94,7 +95,7 @@ export function useForm(initial, submitter, options = {}) {
        * وبلا الإشعار يبقى الزرّ صامتاً.
        */
       if (!hasErrors.value) {
-        ui.error(e.userMessage ?? 'تعذّر الحفظ.')
+        ui.error(e.userMessage ?? t('تعذّر الحفظ.'))
       }
 
       return null

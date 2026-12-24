@@ -8,6 +8,7 @@
  * لا يُقرأ هبوطُها انهياراً.
  */
 import { computed } from 'vue'
+import { isAr } from '@/i18n'
 
 const props = defineProps({
   values: { type: Array, default: () => [] },
@@ -29,7 +30,7 @@ const points = computed(() => {
   const span = max - min || 1
 
   return v.map((n, i) => ({
-    x: W - PAD - (i * (W - PAD * 2)) / (v.length - 1),
+    x: isAr ? W - PAD - (i * (W - PAD * 2)) / (v.length - 1) : PAD + (i * (W - PAD * 2)) / (v.length - 1),
     y: H - PAD - ((n - min) / span) * (H - PAD * 2),
   }))
 })

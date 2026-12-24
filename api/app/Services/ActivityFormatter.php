@@ -22,6 +22,7 @@ use App\Models\DisbursementCategory;
 use App\Models\Orphan;
 use App\Models\PostCategory;
 use App\Models\Program;
+use App\Support\Locale;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
@@ -107,7 +108,7 @@ class ActivityFormatter
     /** @return array<string, string> */
     public function subjectTypes(): array
     {
-        return array_map(fn ($s) => $s['label'], $this->subjects);
+        return array_map(fn ($s) => __($s['label']), $this->subjects);
     }
 
     /**
@@ -174,10 +175,10 @@ class ActivityFormatter
         return [
             'id' => $activity->id,
             'event' => $activity->event,
-            'actor' => $causer?->getAttribute('name') ?? 'النظام',
+            'actor' => $causer?->getAttribute('name') ?? __('النظام'),
             'action' => $this->action($activity, $meta),
             'subject_type' => $type ?: null,
-            'subject_label' => $meta['label'] ?? ($activity->event === 'settings_updated' ? 'الإعدادات' : null),
+            'subject_label' => $meta !== null ? __($meta['label']) : ($activity->event === 'settings_updated' ? __('الإعدادات') : null),
             'group' => self::groupOf($type, $activity->event),
             'sensitive' => self::isSensitive($activity),
             'actor_id' => $activity->causer_id,
@@ -196,18 +197,26 @@ class ActivityFormatter
 
         // السجلات الآلية (LogsActivity) تكتب الحدث بالإنجليزية وصفاً
         if ($description !== '' && ! in_array($description, ['created', 'updated', 'deleted', 'restored'], true)) {
-            return $description;
+            return __($description);
         }
 
-        $verb = ['created' => 'أنشأ', 'updated' => 'عدّل', 'deleted' => 'حذف', 'restored' => 'استعاد'][$activity->event] ?? 'غيّر';
+        $label = $meta !== null ? __($meta['label']) : __('سجلاً');
+        // «Created sponsorship» لا «Created Sponsorship»؛ العربية لا تتأثر
+        $subject = ['subject' => preg_match('/^[A-Z][a-z]/', $label) === 1 ? lcfirst($label) : $label];
 
-        return trim($verb.' '.($meta['label'] ?? 'سجلاً'));
+        return trim(match ($activity->event) {
+            'created' => __('أنشأ :subject', $subject),
+            'updated' => __('عدّل :subject', $subject),
+            'deleted' => __('حذف :subject', $subject),
+            'restored' => __('استعاد :subject', $subject),
+            default => __('غيّر :subject', $subject),
+        });
     }
 
     private function subjectName(string $type, ?Model $subject, ?int $id): ?string
     {
         if ($subject === null) {
-            return $id ? "رقم {$id}" : null;
+            return $id ? __('رقم :id', ['id' => $id]) : null;
         }
 
         return match ($type) {
@@ -218,11 +227,11 @@ class ActivityFormatter
             'User' => $subject->getAttribute('name'),
             'Post' => $subject->getAttribute('title'),
             'Faq' => mb_strimwidth((string) $subject->getAttribute('question'), 0, 60, '…'),
-            'Testimonial' => $subject->getAttribute('author_name') ?? "رقم {$id}",
-            'Partner' => $subject->getAttribute('name') ?? "رقم {$id}",
+            'Testimonial' => $subject->getAttribute('author_name') ?? __('رقم :id', ['id' => $id]),
+            'Partner' => $subject->getAttribute('name') ?? __('رقم :id', ['id' => $id]),
             'ContactMessage' => $subject->getAttribute('name'),
             'Disbursement' => "{$subject->getAttribute('amount')} {$subject->getAttribute('currency')}",
-            default => "رقم {$id}",
+            default => __('رقم :id', ['id' => $id]),
         };
     }
 
@@ -242,7 +251,9 @@ class ActivityFormatter
 
             $out[] = [
                 'field' => (string) $field,
-                'label' => self::FIELDS[$field] ?? $this->settingLabel((string) $field),
+                // «العنوان» بالعربية للعنوان البريدي وعنوان المقال معاً، وبالإنجليزية كلمتان
+                'label' => $field === 'title' ? Locale::pick(self::FIELDS['title'], 'Title')
+                    : (isset(self::FIELDS[$field]) ? __(self::FIELDS[$field]) : $this->settingLabel((string) $field)),
                 'before' => array_key_exists($field, $before) ? $this->value($type, (string) $field, $before[$field]) : null,
                 'after' => array_key_exists($field, $after) ? $this->value($type, (string) $field, $after[$field]) : null,
             ];
@@ -254,11 +265,11 @@ class ActivityFormatter
     private function value(string $type, string $field, mixed $value): string
     {
         if ($value === null || $value === '') {
-            return 'فارغ';
+            return __('فارغ');
         }
 
         if (is_bool($value) || in_array($field, ['is_urgent', 'is_published', 'is_active', 'policy.moderate_messages'], true)) {
-            return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'نعم' : 'لا';
+            return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? __('نعم') : __('لا');
         }
 
         $enum = match (true) {
@@ -290,10 +301,10 @@ class ActivityFormatter
         }
 
         $named = match ($field) {
-            'program_id' => Program::find($value)?->name_ar,
-            'category_id' => ($type === 'Post' ? PostCategory::find($value) : DisbursementCategory::find($value))?->name_ar,
-            'assigned_country_id', 'country_id' => Country::find($value)?->name_ar,
-            'city_id' => City::find($value)?->name_ar,
+            'program_id' => ($p = Program::find($value)) ? Locale::pick($p->name_ar, $p->name_en) : null,
+            'category_id' => ($c = ($type === 'Post' ? PostCategory::find($value) : DisbursementCategory::find($value))) ? Locale::pick($c->name_ar, $c->name_en) : null,
+            'assigned_country_id', 'country_id' => ($c = Country::find($value)) ? Locale::pick($c->name_ar, $c->name_en) : null,
+            'city_id' => ($c = City::find($value)) ? Locale::pick($c->name_ar, $c->name_en) : null,
             'orphan_id' => ($o = Orphan::withTrashed()->find($value)) ? "{$o->first_name} · {$o->reference_code}" : null,
             default => null,
         };
@@ -312,8 +323,8 @@ class ActivityFormatter
                 || str_contains($value, 'T00:00:00.000000Z');
 
             return $dateOnly
-                ? Carbon::parse(substr($value, 0, 10))->locale('ar')->translatedFormat('j F Y')
-                : Carbon::parse($value)->timezone(config('kafala.display_timezone'))->locale('ar')->translatedFormat('j F Y، H:i');
+                ? Carbon::parse(substr($value, 0, 10))->locale(app()->getLocale())->translatedFormat('j F Y')
+                : Carbon::parse($value)->timezone(config('kafala.display_timezone'))->locale(app()->getLocale())->translatedFormat(__('j F Y، H:i'));
         }
 
         if (is_array($value)) {
@@ -325,7 +336,7 @@ class ActivityFormatter
 
     private function settingLabel(string $field): string
     {
-        return [
+        $labels = [
             'site.name' => 'اسم المنصة',
             'site.name_en' => 'اسم المنصة بالإنجليزية',
             'site.tagline' => 'الوصف المختصر',
@@ -340,6 +351,8 @@ class ActivityFormatter
             'finance.continuity_fund_percent' => 'حصة صندوق الاستمرارية من التشغيل',
             'policy.moderate_messages' => 'مراجعة رسائل الكفلاء',
             'policy.report_cadence_months' => 'دورية التقارير بالأشهر',
-        ][$field] ?? $field;
+        ];
+
+        return isset($labels[$field]) ? __($labels[$field]) : $field;
     }
 }

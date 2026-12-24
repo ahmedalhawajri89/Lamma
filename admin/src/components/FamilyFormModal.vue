@@ -15,6 +15,7 @@ import { admin } from '@/api/endpoints'
 import { useForm } from '@/composables/useForm'
 import FormModal from './FormModal.vue'
 import FormField from './FormField.vue'
+import { t, intl } from '@/i18n'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -108,11 +109,11 @@ const associationOptions = computed(() =>
 /** حال الإقرار القائم، ليُرى قبل التأكيد من جديد */
 const attestation = computed(() => {
   const f = props.family
-  if (!editing.value || !f?.care_attested_at) return { tone: 'text-amber-800', text: 'لا إقرار بعد: لن يُنشر أطفالها حتى يُؤكَّد مع من يعيشون.' }
-  const due = f.care_review_due_at ? new Date(f.care_review_due_at).toLocaleDateString('ar-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }) : ''
+  if (!editing.value || !f?.care_attested_at) return { tone: 'text-amber-800', text: t('لا إقرار بعد: لن يُنشر أطفالها حتى يُؤكَّد مع من يعيشون.') }
+  const due = f.care_review_due_at ? new Date(f.care_review_due_at).toLocaleDateString(intl, { year: 'numeric', month: 'long', day: 'numeric' }) : ''
   return f.care_current
-    ? { tone: 'text-olive-700', text: `مُقَرّ${f.care_attested_by ? ` بيد ${f.care_attested_by}` : ''}، ويُراجَع في ${due}.` }
-    : { tone: 'text-rose-700', text: 'الإقرار أقدم من اثني عشر شهراً: أكّده بزيارة.' }
+    ? { tone: 'text-olive-700', text: f.care_attested_by ? t('مُقَرّ بيد {by}، ويُراجَع في {due}.', { by: f.care_attested_by, due }) : t('مُقَرّ، ويُراجَع في {due}.', { due }) }
+    : { tone: 'text-rose-700', text: t('الإقرار أقدم من اثني عشر شهراً: أكّده بزيارة.') }
 })
 
 watch(
@@ -160,43 +161,43 @@ async function save() {
 <template>
   <FormModal
     :open="open" wide
-    :title="editing ? 'تحرير الأسرة' : 'أسرة جديدة'"
-    :subtitle="editing ? family.family_code : 'الوصيّ والموقع يُقرآن من هنا لكل يتيم في الأسرة.'"
+    :title="editing ? t('تحرير الأسرة') : t('أسرة جديدة')"
+    :subtitle="editing ? family.family_code : t('الوصيّ والموقع يُقرآن من هنا لكل يتيم في الأسرة.')"
     :busy="form.submitting.value" :dirty="form.dirty.value"
     @close="emit('close')" @submit="save"
   >
     <fieldset class="space-y-4">
-      <legend class="text-sm font-semibold mb-2">الوصيّ</legend>
+      <legend class="text-sm font-semibold mb-2">{{ t('الوصيّ') }}</legend>
 
       <div class="grid sm:grid-cols-2 gap-4">
         <FormField
-          v-model="form.values.guardian.full_name" label="الاسم الكامل" required autofocus
+          v-model="form.values.guardian.full_name" :label="t('الاسم الكامل')" required autofocus
           :error="guardianError('full_name')" @update:model-value="form.touch('guardian.full_name')"
         />
         <FormField
-          v-model="form.values.guardian.relation" label="صلته بالأطفال" required
-          :options="references.relations ?? []" placeholder="اختر الصلة"
+          v-model="form.values.guardian.relation" :label="t('صلته بالأطفال')" required
+          :options="references.relations ?? []" :placeholder="t('اختر الصلة')"
           :error="guardianError('relation')" @update:model-value="form.touch('guardian.relation')"
         />
 
         <FormField
-          v-model="form.values.guardian.phone" label="الهاتف" type="tel"
+          v-model="form.values.guardian.phone" :label="t('الهاتف')" type="tel"
           placeholder="+970 59 000 0000"
           :error="guardianError('phone')" @update:model-value="form.touch('guardian.phone')"
         />
         <FormField
-          v-model="form.values.guardian.occupation" label="المهنة"
+          v-model="form.values.guardian.occupation" :label="t('المهنة')"
           :error="guardianError('occupation')" @update:model-value="form.touch('guardian.occupation')"
         />
 
         <FormField
           v-if="!editing"
-          v-model="form.values.guardian.national_id" label="رقم الهوية"
-          hint="يُخزَّن بصمةً مُملَّحة لا رقماً: تكفي لكشف التكرار ولا تكفي لإعادة بنائه."
+          v-model="form.values.guardian.national_id" :label="t('رقم الهوية')"
+          :hint="t('يُخزَّن بصمةً مُملَّحة لا رقماً: تكفي لكشف التكرار ولا تكفي لإعادة بنائه.')"
           :error="guardianError('national_id')" @update:model-value="form.touch('guardian.national_id')"
         />
         <FormField
-          v-model="form.values.guardian.monthly_income" label="دخل الوصيّ الشهري ($)"
+          v-model="form.values.guardian.monthly_income" :label="t('دخل الوصيّ الشهري ($)')"
           type="number" :min="0" :step="1"
           :error="guardianError('monthly_income')"
           @update:model-value="form.touch('guardian.monthly_income')"
@@ -205,62 +206,62 @@ async function save() {
     </fieldset>
 
     <fieldset class="space-y-4 pt-2 border-t border-sand-100">
-      <legend class="text-sm font-semibold mb-2 mt-3">الأسرة</legend>
+      <legend class="text-sm font-semibold mb-2 mt-3">{{ t('الأسرة') }}</legend>
 
       <div class="grid sm:grid-cols-2 gap-4">
         <FormField
-          v-model="form.values.country_id" label="الدولة" required
-          :options="countryOptions" placeholder="اختر الدولة"
+          v-model="form.values.country_id" :label="t('الدولة')" required
+          :options="countryOptions" :placeholder="t('اختر الدولة')"
           :error="form.errors.value.country_id" @update:model-value="onCountryPicked"
         />
         <FormField
-          v-model="form.values.city_id" label="المدينة"
+          v-model="form.values.city_id" :label="t('المدينة')"
           :options="cityOptions" :disabled="!form.values.country_id"
-          :placeholder="form.values.country_id ? 'اختر المدينة' : 'اختر الدولة أولاً'"
+          :placeholder="form.values.country_id ? t('اختر المدينة') : t('اختر الدولة أولاً')"
           :error="form.errors.value.city_id" @update:model-value="form.touch('city_id')"
         />
 
         <FormField
-          v-model="form.values.members_count" label="عدد الأفراد" type="number" required
+          v-model="form.values.members_count" :label="t('عدد الأفراد')" type="number" required
           :min="1" :max="30" :step="1"
           :error="form.errors.value.members_count" @update:model-value="form.touch('members_count')"
         />
         <FormField
-          v-model="form.values.monthly_income" label="دخل الأسرة الشهري ($)"
+          v-model="form.values.monthly_income" :label="t('دخل الأسرة الشهري ($)')"
           type="number" :min="0" :step="1"
-          hint="اتركه فارغاً إن كان مجهولاً، فالفراغ غياب والصفر قيمة."
+          :hint="t('اتركه فارغاً إن كان مجهولاً، فالفراغ غياب والصفر قيمة.')"
           :error="form.errors.value.monthly_income" @update:model-value="form.touch('monthly_income')"
         />
       </div>
 
       <FormField
-        v-model="form.values.housing_status" label="وضع السكن" required
-        :options="references.housing ?? []" placeholder="اختر"
+        v-model="form.values.housing_status" :label="t('وضع السكن')" required
+        :options="references.housing ?? []" :placeholder="t('اختر')"
         :error="form.errors.value.housing_status" @update:model-value="form.touch('housing_status')"
       />
 
       <FormField
-        v-model="form.values.address" label="العنوان"
-        hint="للاستعمال الداخلي، ولا يظهر على الموقع العام."
+        v-model="form.values.address" :label="t('العنوان')"
+        :hint="t('للاستعمال الداخلي، ولا يظهر على الموقع العام.')"
         :error="form.errors.value.address" @update:model-value="form.touch('address')"
       />
     </fieldset>
 
     <fieldset class="space-y-4 pt-2 border-t border-sand-100">
-      <legend class="text-sm font-semibold mb-2 mt-3">الرعاية والجمعية</legend>
+      <legend class="text-sm font-semibold mb-2 mt-3">{{ t('الرعاية والجمعية') }}</legend>
 
       <div class="grid sm:grid-cols-2 gap-4">
         <FormField
-          v-model="form.values.care_arrangement" label="مع من يعيش الأطفال"
-          :options="references.care_arrangements ?? []" placeholder="اختر"
-          hint="دار الرعاية تُسجَّل ولا تُنشر للكفالة: «لمّة» تكفل الأطفال في أسرهم."
+          v-model="form.values.care_arrangement" :label="t('مع من يعيش الأطفال')"
+          :options="references.care_arrangements ?? []" :placeholder="t('اختر')"
+          :hint="t('دار الرعاية تُسجَّل ولا تُنشر للكفالة: «لمّة» تكفل الأطفال في أسرهم.')"
           :error="form.errors.value.care_arrangement" @update:model-value="form.touch('care_arrangement')"
         />
         <FormField
-          v-model="form.values.association_id" label="الجمعية الشريكة"
+          v-model="form.values.association_id" :label="t('الجمعية الشريكة')"
           :options="associationOptions" :disabled="!form.values.country_id"
-          :placeholder="form.values.country_id ? (associationOptions.length ? 'اختر الجمعية' : 'لا جمعية في هذا البلد بعد') : 'اختر الدولة أولاً'"
-          hint="التي تعرف الأسرة وتزورها. لا يُنشر طفل إلا عبر جمعية موثّقة."
+          :placeholder="form.values.country_id ? (associationOptions.length ? t('اختر الجمعية') : t('لا جمعية في هذا البلد بعد')) : t('اختر الدولة أولاً')"
+          :hint="t('التي تعرف الأسرة وتزورها. لا يُنشر طفل إلا عبر جمعية موثّقة.')"
           :error="form.errors.value.association_id" @update:model-value="form.touch('association_id')"
         />
       </div>
@@ -268,8 +269,8 @@ async function save() {
       <label class="flex items-start gap-3 rounded-xl border border-sand-200 p-3.5 cursor-pointer">
         <input v-model="form.values.care_attest" type="checkbox" class="mt-1 size-4 accent-teal-700" :disabled="!form.values.care_arrangement">
         <span class="text-sm">
-          <span class="font-medium">أؤكّد الآن أن الأطفال يعيشون هكذا</span>
-          <span class="block text-xs text-sand-500 mt-0.5">رأيت ذلك بنفسك أو في زيارة حديثة. يُسجَّل باسمك، ويُراجَع بعد اثني عشر شهراً.</span>
+          <span class="font-medium">{{ t('أؤكّد الآن أن الأطفال يعيشون هكذا') }}</span>
+          <span class="block text-xs text-sand-500 mt-0.5">{{ t('رأيت ذلك بنفسك أو في زيارة حديثة. يُسجَّل باسمك، ويُراجَع بعد اثني عشر شهراً.') }}</span>
           <span class="block text-xs mt-1.5" :class="attestation.tone">{{ attestation.text }}</span>
         </span>
       </label>

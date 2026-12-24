@@ -52,7 +52,7 @@ class UserController extends Controller
         $users = $this->filtered($request)
             // getAllPermissions() في UserResource يقرأ الصلاحيات المباشرة وصلاحيات
             // الأدوار معاً، فتُحمَّل العلاقتان هنا وإلا وقع lazy load لكل صف
-            ->with(['roles.permissions', 'permissions', 'staffProfile.assignedCountry', 'staffProfile.association:id,name_ar'])
+            ->with(['roles.permissions', 'permissions', 'staffProfile.assignedCountry', 'staffProfile.association:id,name_ar,name_en'])
             ->when($request->filled('role'), fn ($q) => $q->role($request->string('role')->toString()))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
             // من ينتظر التفعيل أولاً (عليه إجراء)، ثم الأحدث دخولاً
@@ -96,7 +96,7 @@ class UserController extends Controller
         abort_unless($request->user()->can('users.manage'), 403);
         abort_unless($user->isStaff(), 404);
 
-        $user->load(['roles.permissions', 'permissions', 'staffProfile.assignedCountry', 'staffProfile.association:id,name_ar']);
+        $user->load(['roles.permissions', 'permissions', 'staffProfile.assignedCountry', 'staffProfile.association:id,name_ar,name_en']);
         $role = $user->getRoleNames()->first();
         $country = $user->staffProfile?->assigned_country_id;
 
@@ -173,8 +173,8 @@ class UserController extends Controller
                 Rule::requiredIf(fn () => $request->input('role') === UserRole::FieldSupervisor->value && ! $request->filled('association_id')),
             ],
         ], [
-            'role.in' => 'هذه الشاشة لإنشاء الموظفين. الكفلاء يسجّلون أنفسهم من الموقع.',
-            'assigned_country_id.required' => 'المشرف الميداني يعمل في بلد واحد أو لجمعية. اختر أحدهما.',
+            'role.in' => __('هذه الشاشة لإنشاء الموظفين. الكفلاء يسجّلون أنفسهم من الموقع.'),
+            'assigned_country_id.required' => __('المشرف الميداني يعمل في بلد واحد أو لجمعية. اختر أحدهما.'),
         ]);
 
         // بلد موظف الجمعية بلدها، لا ما كُتب
@@ -216,7 +216,7 @@ class UserController extends Controller
             ->log('أنشأ حساب موظف');
 
         return response()->json([
-            'message' => 'أُنشئ الحساب وأُرسل للموظف رابط تعيين كلمة المرور.',
+            'message' => __('أُنشئ الحساب وأُرسل للموظف رابط تعيين كلمة المرور.'),
             'data' => new UserResource($user->load(['roles', 'staffProfile'])),
         ], 201);
     }
@@ -227,7 +227,7 @@ class UserController extends Controller
 
         // حسابات الكفلاء تُدار من بوابتهم؛ تحويل كافل إلى موظف من هنا كان
         // يمنح حساباً عاماً صلاحيات إدارية ويُسقط دور الكافل
-        abort_unless($user->isStaff(), 422, 'هذا حساب كافل. لا يُعدَّل من شاشة فريق العمل.');
+        abort_unless($user->isStaff(), 422, __('هذا حساب كافل. لا يُعدَّل من شاشة فريق العمل.'));
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'min:3', 'max:120'],
@@ -250,8 +250,8 @@ class UserController extends Controller
         $status = $validated['status'] ?? $user->status->value;
 
         // لا يغيّر المدير دوره ولا يوقف حسابه بنفسه فيقفل على نفسه الباب
-        abort_if($self && $role !== $currentRole, 422, 'لا يمكنك تغيير دورك أنت. يغيّره مدير آخر.');
-        abort_if($self && $status !== UserStatus::Active->value, 422, 'لا يمكنك إيقاف حسابك أنت.');
+        abort_if($self && $role !== $currentRole, 422, __('لا يمكنك تغيير دورك أنت. يغيّره مدير آخر.'));
+        abort_if($self && $status !== UserStatus::Active->value, 422, __('لا يمكنك إيقاف حسابك أنت.'));
 
         $country = array_key_exists('assigned_country_id', $validated)
             ? $validated['assigned_country_id']
@@ -263,7 +263,7 @@ class UserController extends Controller
 
         if ($role === UserRole::FieldSupervisor->value && $country === null && $association === null) {
             throw ValidationException::withMessages([
-                'assigned_country_id' => 'المشرف الميداني يعمل في بلد واحد أو لجمعية. اختر أحدهما.',
+                'assigned_country_id' => __('المشرف الميداني يعمل في بلد واحد أو لجمعية. اختر أحدهما.'),
             ]);
         }
 
@@ -280,7 +280,7 @@ class UserController extends Controller
                     ->lockForUpdate()
                     ->count();
 
-                abort_if($others === 0, 422, 'هذا آخر مدير نشط. أضف مديراً آخر قبل تغيير دوره أو إيقافه.');
+                abort_if($others === 0, 422, __('هذا آخر مدير نشط. أضف مديراً آخر قبل تغيير دوره أو إيقافه.'));
             }
 
             $user->update(collect($validated)->only(['name', 'phone', 'status'])->all());
@@ -315,8 +315,8 @@ class UserController extends Controller
             ->log('عدّل حساب موظف');
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
-            'data' => new UserResource($user->fresh()->load(['roles', 'staffProfile.assignedCountry', 'staffProfile.association:id,name_ar'])),
+            'message' => __('حُفظت التعديلات.'),
+            'data' => new UserResource($user->fresh()->load(['roles', 'staffProfile.assignedCountry', 'staffProfile.association:id,name_ar,name_en'])),
         ]);
     }
 
@@ -324,14 +324,14 @@ class UserController extends Controller
     public function invite(Request $request, User $user): JsonResponse
     {
         abort_unless($request->user()->can('users.manage'), 403);
-        abort_unless($user->isStaff() && $user->status === UserStatus::Pending, 422, 'الدعوة لحساب موظف لم يُفعَّل بعد.');
+        abort_unless($user->isStaff() && $user->status === UserStatus::Pending, 422, __('الدعوة لحساب موظف لم يُفعَّل بعد.'));
 
         Password::sendResetLink(['email' => $user->email]);
 
         // يُسجَّل: الدرج يعرض «أُرسلت قبل ساعتين» فلا تُرسل مرة ثالثة بلا داعٍ
         activity()->performedOn($user)->causedBy($request->user())->event('invited')->log('أعاد إرسال دعوة موظف');
 
-        return response()->json(['message' => 'أُعيد إرسال رابط الدعوة.']);
+        return response()->json(['message' => __('أُعيد إرسال رابط الدعوة.')]);
     }
 
     /** قائمة الأدوار والصلاحيات — تبنيها الواجهة في شاشة إدارة المستخدمين. */

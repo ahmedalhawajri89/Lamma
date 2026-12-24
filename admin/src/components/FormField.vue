@@ -122,7 +122,7 @@ function onInput(event) {
         :aria-invalid="message ? 'true' : undefined" :aria-describedby="describedBy"
         :data-autofocus="autofocus || undefined" @change="onInput"
       >
-        <option value="">{{ placeholder || 'اختر…' }}</option>
+        <option value="">{{ placeholder || t('اختر…') }}</option>
         <option v-for="o in normalized" :key="o.value" :value="o.value">{{ o.label }}</option>
       </select>
 

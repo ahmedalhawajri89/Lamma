@@ -5,6 +5,7 @@ import { admin } from '@/api/endpoints'
 import { useResource } from '@/composables/useResource'
 import { useAuthStore } from '@/stores/auth'
 import { money, date, num, EMPTY } from '@/utils/format'
+import { t, plural } from '@/i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import StatusTabs from '@/components/StatusTabs.vue'
@@ -23,10 +24,10 @@ const DEFAULTS = { q: '', status: '', zakat_only: false, due_soon: false, overdu
 const { items, meta, loading, filters, reset, load, error } = useResource(admin.sponsorships.list, DEFAULTS)
 
 const STATUSES = [
-  { value: 'active', label: 'نشطة' },
-  { value: 'paused', label: 'موقوفة مؤقتاً' },
-  { value: 'pending', label: 'بانتظار أول دفعة' },
-  { value: 'ended', label: 'منتهية' },
+  { value: 'active', label: t('نشطة') },
+  { value: 'paused', label: t('موقوفة مؤقتاً') },
+  { value: 'pending', label: t('بانتظار أول دفعة') },
+  { value: 'ended', label: t('منتهية') },
 ]
 
 const canMoney = computed(() => auth.can('payments.view'))
@@ -36,11 +37,11 @@ const canMoney = computed(() => auth.can('payments.view'))
  * والكافل لمن يملك رؤيتهما (والخادم لا يرسلهما لغيره أصلاً).
  */
 const columns = computed(() => [
-  { key: 'orphan', label: 'الطفل' },
-  auth.can('sponsors.view') && { key: 'sponsor', label: 'الكافل' },
-  canMoney.value && { key: 'monthly_amount', label: 'المبلغ', sortable: true, align: 'end' },
-  canMoney.value && { key: 'next_due_at', label: 'القسط القادم', sortable: true },
-  { key: 'status', label: 'الحالة' },
+  { key: 'orphan', label: t('الطفل') },
+  auth.can('sponsors.view') && { key: 'sponsor', label: t('الكافل') },
+  canMoney.value && { key: 'monthly_amount', label: t('المبلغ'), sortable: true, align: 'end' },
+  canMoney.value && { key: 'next_due_at', label: t('القسط القادم'), sortable: true },
+  { key: 'status', label: t('الحالة') },
 ].filter(Boolean))
 
 function onSort(key) {
@@ -51,11 +52,11 @@ function onSort(key) {
 const dirty = computed(() => ['q', 'status', 'zakat_only', 'due_soon', 'overdue'].some((k) => filters[k] !== DEFAULTS[k]))
 
 const subtitle = computed(() => {
-  if (loading.value && !meta.value.total) return 'جارٍ التحميل…'
+  if (loading.value && !meta.value.total) return t('جارٍ التحميل…')
   const m = meta.value
-  const parts = [`${num(m.all_count ?? m.total)} كفالة`]
-  if (m.monthly_commitment) parts.push(`التزام شهري ${money(m.monthly_commitment)}`)
-  if (m.due_week_count) parts.push(`${num(m.due_week_count)} قسطاً هذا الأسبوع بـ ${money(m.due_week_amount)}`)
+  const parts = [t('{n} كفالة', { n: num(m.all_count ?? m.total) })]
+  if (m.monthly_commitment) parts.push(t('التزام شهري {amount}', { amount: money(m.monthly_commitment) }))
+  if (m.due_week_count) parts.push(t('{n} قسطاً هذا الأسبوع بـ {amount}', { n: num(m.due_week_count), amount: money(m.due_week_amount) }))
   return parts.join(' · ')
 })
 
@@ -63,20 +64,20 @@ const subtitle = computed(() => {
 
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
 const daysTo = (v) => Math.round((new Date(`${v}T00:00:00`) - today()) / 86400000)
-const daysLabel = (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${num(n)} أيام` : `${num(n)} يوماً`)
+const daysLabel = (n) => plural(n, { ar: { one: 'يوم واحد', two: 'يومين', few: '{n} أيام', other: '{n} يوماً' }, en: { one: '1 day', other: '{n} days' } })
 
 function due(row) {
-  if (row.status === 'paused') return { text: row.paused_at ? `موقوفة منذ ${date(row.paused_at)}` : 'لا خصم أثناء الإيقاف', tone: 'text-sand-500' }
-  if (row.status === 'pending') return { text: row.hold_expires_at ? `حجز حتى ${date(row.hold_expires_at)}` : 'عند أول دفعة', tone: 'text-amber-700' }
-  if (row.status !== 'active' || !row.next_due_at) return { text: row.ended_at ? `انتهت ${date(row.ended_at)}` : EMPTY, tone: 'text-sand-400' }
+  if (row.status === 'paused') return { text: row.paused_at ? t('موقوفة منذ {date}', { date: date(row.paused_at) }) : t('لا خصم أثناء الإيقاف'), tone: 'text-sand-500' }
+  if (row.status === 'pending') return { text: row.hold_expires_at ? t('حجز حتى {date}', { date: date(row.hold_expires_at) }) : t('عند أول دفعة'), tone: 'text-amber-700' }
+  if (row.status !== 'active' || !row.next_due_at) return { text: row.ended_at ? t('انتهت {date}', { date: date(row.ended_at) }) : EMPTY, tone: 'text-sand-400' }
   const d = daysTo(row.next_due_at)
-  if (d < 0) return { text: `متأخر ${daysLabel(-d)}`, tone: 'text-rose-700 font-medium', badge: true }
-  if (d === 0) return { text: 'اليوم', tone: 'text-amber-700 font-medium' }
-  if (d <= 7) return { text: `بعد ${daysLabel(d)}`, tone: 'text-amber-700' }
+  if (d < 0) return { text: t('متأخر {days}', { days: daysLabel(-d) }), tone: 'text-rose-700 font-medium', badge: true }
+  if (d === 0) return { text: t('اليوم'), tone: 'text-amber-700 font-medium' }
+  if (d <= 7) return { text: t('بعد {days}', { days: daysLabel(d) }), tone: 'text-amber-700' }
   return { text: date(row.next_due_at), tone: 'text-sand-700' }
 }
 
-const CYCLE = { 3: 'كل 3 أشهر', 12: 'سنوياً' }
+const CYCLE = { 3: t('كل 3 أشهر'), 12: t('سنوياً') }
 
 /* ── الدرج والتعديل ──────────────────────────────────────────────────── */
 
@@ -102,31 +103,31 @@ function onSaved() {
 
 <template>
   <div>
-    <PageHeader title="الكفالات" :subtitle="subtitle" />
+    <PageHeader :title="t('الكفالات')" :subtitle="subtitle" />
 
     <StatusTabs
       v-model="filters.status" :options="STATUSES"
-      :counts="meta.status_counts ?? {}" :total="meta.all_count ?? null" label="حالة الكفالة"
+      :counts="meta.status_counts ?? {}" :total="meta.all_count ?? null" :label="t('حالة الكفالة')"
     />
 
-    <FilterBar v-model:search="filters.q" search-placeholder="مرجع، طفل، كافل، أو رمزه…" :dirty="dirty" @reset="reset">
+    <FilterBar v-model:search="filters.q" :search-placeholder="t('مرجع، طفل، كافل، أو رمزه…')" :dirty="dirty" @reset="reset">
       <button v-if="canMoney" type="button" class="chip" :aria-pressed="filters.overdue" @click="filters.overdue = !filters.overdue">
-        <BaseIcon name="clock" :size="14" /> متأخرة عن موعدها
+        <BaseIcon name="clock" :size="14" /> {{ t('متأخرة عن موعدها') }}
         <span v-if="meta.overdue_count" class="chip__count">{{ num(meta.overdue_count) }}</span>
       </button>
       <button v-if="canMoney" type="button" class="chip" :aria-pressed="filters.due_soon" @click="filters.due_soon = !filters.due_soon">
-        تستحق خلال أسبوع
+        {{ t('تستحق خلال أسبوع') }}
         <span v-if="meta.due_week_count" class="chip__count">{{ num(meta.due_week_count) }}</span>
       </button>
       <button type="button" class="chip" :aria-pressed="filters.zakat_only" @click="filters.zakat_only = !filters.zakat_only">
-        من الزكاة
+        {{ t('من الزكاة') }}
       </button>
     </FilterBar>
 
     <DataTable
       :error="error" :columns="columns" :rows="items" :loading="loading"
       :sort="filters.sort" :dir="filters.dir" @sort="onSort"
-      :empty-text="dirty ? 'لا كفالات تطابق هذه الفلاتر.' : 'لا كفالات بعد.'"
+      :empty-text="dirty ? t('لا كفالات تطابق هذه الفلاتر.') : t('لا كفالات بعد.')"
       clickable @retry="load" @row-click="(r) => open(r.id)"
     >
       <template #orphan="{ row }">
@@ -154,7 +155,7 @@ function onSaved() {
         <span v-if="row.charge_currency && row.charge_currency !== row.currency" class="block text-xs text-sand-500 num">≈ {{ money(row.monthly_amount, row.currency) }}</span>
         <span class="block text-xs text-sand-500">
           <template v-if="row.interval_months > 1">{{ CYCLE[row.interval_months] }} </template>
-          <span v-if="row.is_zakat" class="text-teal-700">· زكاة</span>
+          <span v-if="row.is_zakat" class="text-teal-700">· {{ t('زكاة') }}</span>
         </span>
       </template>
 
@@ -165,7 +166,7 @@ function onSaved() {
       <template #status="{ row }"><StatusBadge :label="row.status_label" :value="row.status" /></template>
 
       <template #empty-action>
-        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">مسح الفلاتر</button>
+        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">{{ t('مسح الفلاتر') }}</button>
       </template>
     </DataTable>
 

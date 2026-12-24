@@ -8,6 +8,7 @@ use App\Enums\TransferStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AssociationTransfer;
 use App\Services\TransferPreparer;
+use App\Support\Locale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ class TransferController extends Controller
 
         $rows = $this->filtered($request)
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
-            ->with('association:id,name_ar,country_id', 'association.country:id,name_ar')
+            ->with('association:id,name_ar,name_en,country_id', 'association.country:id,name_ar,name_en')
             ->withCount('lines')
             ->orderByDesc('period')
             ->orderByRaw("FIELD(status, 'draft', 'sent', 'confirmed')")
@@ -62,7 +63,7 @@ class TransferController extends Controller
     {
         abort_unless($request->user()->can('disbursements.view'), 403);
 
-        $transfer->load(['association:id,name_ar,country_id', 'association.country:id,name_ar', 'lines.orphan:id,reference_code,first_name', 'sender:id,name', 'confirmer:id,name']);
+        $transfer->load(['association:id,name_ar,name_en,country_id', 'association.country:id,name_ar,name_en', 'lines.orphan:id,reference_code,first_name', 'sender:id,name', 'confirmer:id,name']);
 
         return response()->json(['data' => [
             ...$this->row($transfer),
@@ -92,13 +93,13 @@ class TransferController extends Controller
 
         // الشهر الجاري لم يكتمل: تحويله أول الشهر التالي
         if ($month->copy()->startOfMonth()->greaterThanOrEqualTo(now()->startOfMonth())) {
-            throw ValidationException::withMessages(['period' => 'الشهر الجاري لم يكتمل بعد. تُجهَّز تحويلاته أول الشهر التالي.']);
+            throw ValidationException::withMessages(['period' => __('الشهر الجاري لم يكتمل بعد. تُجهَّز تحويلاته أول الشهر التالي.')]);
         }
 
         $r = $preparer->prepare($month);
 
         return response()->json([
-            'message' => sprintf('جُهّزت تحويلات %s: %d جديدة، و%d مسوّدة حُدّثت%s.', $month->format('Y-m'), $r['created'], $r['rebuilt'], $r['locked'] ? "، و{$r['locked']} أُرسلت من قبل فلم تُمسّ" : ''),
+            'message' => __('جُهّزت تحويلات :month: :created جديدة، و:rebuilt مسوّدة حُدّثت:locked.', ['month' => $month->format('Y-m'), 'created' => $r['created'], 'rebuilt' => $r['rebuilt'], 'locked' => $r['locked'] ? __('، و:count أُرسلت من قبل فلم تُمسّ', ['count' => $r['locked']]) : '']),
             'data' => $r,
         ]);
     }
@@ -107,11 +108,11 @@ class TransferController extends Controller
     public function send(Request $request, AssociationTransfer $transfer): JsonResponse
     {
         abort_unless($request->user()->can('disbursements.approve'), 403);
-        abort_unless($transfer->status === TransferStatus::Draft, 422, 'هذا التحويل أُرسل من قبل.');
-        abort_if((float) $transfer->amount_base <= 0, 422, 'تحويلٌ بلا مبلغ لا يُرسل.');
+        abort_unless($transfer->status === TransferStatus::Draft, 422, __('هذا التحويل أُرسل من قبل.'));
+        abort_if((float) $transfer->amount_base <= 0, 422, __('تحويلٌ بلا مبلغ لا يُرسل.'));
 
         $validated = $request->validate(['bank_reference' => ['required', 'string', 'min:3', 'max:80']], [
-            'bank_reference.required' => 'اكتب مرجع الحوالة: به تطابق الجمعية ما وصلها.',
+            'bank_reference.required' => __('اكتب مرجع الحوالة: به تطابق الجمعية ما وصلها.'),
         ]);
 
         $transfer->update([
@@ -121,18 +122,18 @@ class TransferController extends Controller
             'sent_by' => $request->user()->id,
         ]);
 
-        return response()->json(['message' => 'سُجّل الإرسال. يراه الكفلاء الآن في سجلّ أطفالهم.', 'data' => $this->row($transfer->fresh(['association:id,name_ar,country_id', 'association.country:id,name_ar']))]);
+        return response()->json(['message' => __('سُجّل الإرسال. يراه الكفلاء الآن في سجلّ أطفالهم.'), 'data' => $this->row($transfer->fresh(['association:id,name_ar,name_en,country_id', 'association.country:id,name_ar,name_en']))]);
     }
 
     /** تأكيد وصول الحوالة للجمعية. */
     public function confirm(Request $request, AssociationTransfer $transfer): JsonResponse
     {
         abort_unless($request->user()->can('disbursements.approve'), 403);
-        abort_unless($transfer->status === TransferStatus::Sent, 422, 'يُؤكَّد الوصول بعد الإرسال.');
+        abort_unless($transfer->status === TransferStatus::Sent, 422, __('يُؤكَّد الوصول بعد الإرسال.'));
 
         $transfer->update(['status' => TransferStatus::Confirmed, 'confirmed_at' => now(), 'confirmed_by' => $request->user()->id]);
 
-        return response()->json(['message' => 'تأكّد وصول التحويل للجمعية.', 'data' => $this->row($transfer->fresh(['association:id,name_ar,country_id', 'association.country:id,name_ar']))]);
+        return response()->json(['message' => __('تأكّد وصول التحويل للجمعية.'), 'data' => $this->row($transfer->fresh(['association:id,name_ar,name_en,country_id', 'association.country:id,name_ar,name_en']))]);
     }
 
     /** @return Builder<AssociationTransfer> */
@@ -150,8 +151,8 @@ class TransferController extends Controller
             'id' => $t->id,
             'reference_code' => $t->reference_code,
             'period' => $t->period->format('Y-m'),
-            'association' => $t->association?->name_ar,
-            'country' => $t->association?->country?->name_ar,
+            'association' => $t->association?->displayName(),
+            'country' => ($c = $t->association?->country) ? Locale::pick($c->name_ar, $c->name_en) : null,
             'currency' => $t->currency,
             'received' => (float) $t->received_base,
             'fee' => (float) $t->fee_base,

@@ -7,6 +7,7 @@ import { useQueueStore } from '@/stores/queue'
 import BaseIcon from '@/components/BaseIcon.vue'
 import ToastStack from '@/components/ToastStack.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { isAr, setLocale, t } from '@/i18n'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -41,10 +42,10 @@ const links = computed(() =>
  */
 const GROUPS = [
   { key: null, title: null },
-  { key: 'cases', title: 'الحالات' },
-  { key: 'money', title: 'الكفالات والمال' },
-  { key: 'comms', title: 'التواصل' },
-  { key: 'system', title: 'النظام' },
+  { key: 'cases', title: t('الحالات') },
+  { key: 'money', title: t('الكفالات والمال') },
+  { key: 'comms', title: t('التواصل') },
+  { key: 'system', title: t('النظام') },
 ]
 
 const sections = computed(() =>
@@ -53,7 +54,7 @@ const sections = computed(() =>
     .filter((g) => g.links.length),
 )
 
-const ROLE_LABELS = { admin: 'مدير النظام', accountant: 'محاسب', field_supervisor: 'مشرف ميداني' }
+const ROLE_LABELS = { admin: t('مدير النظام'), accountant: t('محاسب'), field_supervisor: t('مشرف ميداني') }
 
 // أرقام «بانتظارك» بجانب الروابط: تُحدَّث مع التنقّل، بحدّ أدنى دقيقة
 watch(
@@ -71,12 +72,14 @@ onBeforeUnmount(() => queue.stop())
  * مكان الرابط لحظة المرور. لو بقي داخل القائمة لقصّه تمريرها؛ ولو كان
  * `fixed` داخل الشريط لتموضع نسبةً إليه، لأن على الشريط `translate`.
  */
-const tip = reactive({ show: false, text: '', top: 0, right: 0 })
+const tip = reactive({ show: false, text: '', top: 0, side: 0 })
 
 function showTip(event, text) {
   if (!ui.sidebarCollapsed || window.innerWidth < 1024) return
   const r = event.currentTarget.getBoundingClientRect()
-  Object.assign(tip, { show: true, text, top: r.top + r.height / 2, right: window.innerWidth - r.left + 10 })
+  // الشريط على اليمين بالعربية وعلى اليسار بالإنجليزية: التلميح بجانبه الداخلي
+  const side = isAr ? window.innerWidth - r.left + 10 : r.right + 10
+  Object.assign(tip, { show: true, text, top: r.top + r.height / 2, side })
 }
 
 function hideTip() {
@@ -89,7 +92,7 @@ async function signOut() {
   queue.stop()
   queue.clear()
   await auth.logout()
-  ui.success('تم تسجيل الخروج.')
+  ui.success(t('تم تسجيل الخروج.'))
   router.push({ name: 'login' })
 }
 
@@ -101,7 +104,10 @@ onMounted(() => {
 // عنوان النافذة: اسم الشاشة ثم اسم المنصة من إعداداتها
 watch(
   () => [route.meta.title, ui.brand],
-  ([title, brand]) => { document.title = title ? `${title} | لوحة ${brand}` : `لوحة ${brand}` },
+  ([title, brand]) => {
+    const console_ = t('لوحة {brand}', { brand })
+    document.title = title ? `${title} | ${console_}` : console_
+  },
   { immediate: true },
 )
 </script>
@@ -111,7 +117,7 @@ watch(
   <div v-if="booting" class="min-h-screen grid place-items-center bg-sand-50" role="status" aria-live="polite">
     <div class="flex flex-col items-center gap-3 text-sand-500">
       <img src="/logo.svg" alt="" width="44" height="44" />
-      <span class="text-sm">جارٍ التحقق من الجلسة…</span>
+      <span class="text-sm">{{ t('جارٍ التحقق من الجلسة…') }}</span>
     </div>
   </div>
 
@@ -123,7 +129,7 @@ watch(
       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:z-50 focus:bg-clay-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg"
       style="inset-inline-start: 0.75rem"
     >
-      تخطَّ إلى المحتوى
+      {{ t('تخطَّ إلى المحتوى') }}
     </a>
 
     <!--
@@ -133,36 +139,37 @@ watch(
     -->
     <aside
       class="side fixed lg:sticky top-0 h-screen shrink-0 bg-sand-0 border-e border-sand-200 z-40 flex flex-col overflow-hidden"
-      :class="[ui.sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0', { 'is-rail': ui.sidebarCollapsed }]"
+      :class="[ui.sidebarOpen ? 'translate-x-0' : 'max-lg:rtl:translate-x-full max-lg:ltr:-translate-x-full', { 'is-rail': ui.sidebarCollapsed }]"
     >
       <div class="side__head p-4 border-b border-sand-200 flex items-center gap-2.5">
         <img src="/logo.svg" alt="" width="36" height="36" class="shrink-0" />
         <div class="side__label min-w-0">
           <p class="font-logo font-extrabold text-lg text-sand-900 leading-tight whitespace-nowrap">{{ ui.brand }}</p>
-          <p class="text-xs text-sand-500 whitespace-nowrap">لوحة الإدارة</p>
+          <p class="text-xs text-sand-500 whitespace-nowrap">{{ t('لوحة الإدارة') }}</p>
         </div>
 
         <!-- الطيّ والتوسيع: على الشاشات الكبيرة وحدها -->
         <button
           class="side__toggle hidden lg:grid ms-auto size-8 place-items-center rounded-lg text-sand-500 hover:bg-sand-100 hover:text-sand-900"
           type="button"
-          :aria-label="ui.sidebarCollapsed ? 'توسيع القائمة' : 'طيّ القائمة'"
+          :aria-label="ui.sidebarCollapsed ? t('توسيع القائمة') : t('طيّ القائمة')"
           :aria-expanded="!ui.sidebarCollapsed"
-          :title="ui.sidebarCollapsed ? 'توسيع القائمة' : 'طيّ القائمة'"
+          :title="ui.sidebarCollapsed ? t('توسيع القائمة') : t('طيّ القائمة')"
           @click="ui.toggleSidebar()"
         >
-          <BaseIcon name="sidebar" :size="18" />
+          <!-- الأيقونة ترسم الشريط على اليمين: تنعكس حين يكون على اليسار -->
+          <span class="grid ltr:-scale-x-100"><BaseIcon name="sidebar" :size="18" /></span>
         </button>
 
         <button
           class="ms-auto lg:hidden text-sand-500" type="button"
-          aria-label="إغلاق القائمة" @click="ui.sidebarOpen = false"
+          :aria-label="t('إغلاق القائمة')" @click="ui.sidebarOpen = false"
         >
           <BaseIcon name="close" :size="18" />
         </button>
       </div>
 
-      <nav class="side__nav flex-1 overflow-y-auto p-3" aria-label="التنقل الرئيسي" @scroll="hideTip">
+      <nav class="side__nav flex-1 overflow-y-auto p-3" :aria-label="t('التنقل الرئيسي')" @scroll="hideTip">
         <div v-for="section in sections" :key="section.key ?? 'home'" class="mb-2 last:mb-0">
           <p v-if="section.title" class="side__section px-3 pt-2 pb-1.5 text-xs font-medium text-sand-500 whitespace-nowrap">
             {{ section.title }}
@@ -183,7 +190,7 @@ watch(
             <span
               v-if="queue.countsByPath[link.path]"
               class="side__badge num min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-amber-100 text-amber-700 text-[0.7rem] font-semibold"
-              :aria-label="`${queue.countsByPath[link.path]} بانتظارك`"
+              :aria-label="t('{n} بانتظارك', { n: queue.countsByPath[link.path] })"
             >
               {{ queue.countsByPath[link.path] }}
             </span>
@@ -197,7 +204,7 @@ watch(
           @mouseenter="showTip($event, auth.user?.name)" @mouseleave="hideTip"
         >
           <span class="size-9 shrink-0 grid place-items-center rounded-full bg-clay-100 text-clay-700 font-semibold">
-            {{ auth.user?.name?.charAt(0) ?? '؟' }}
+            {{ auth.user?.name?.charAt(0) ?? t('؟') }}
           </span>
           <div class="side__label min-w-0 flex-1">
             <p class="text-sm font-medium text-sand-900 truncate">{{ auth.user?.name }}</p>
@@ -207,12 +214,23 @@ watch(
 
         <button
           class="side__link relative btn btn-ghost w-full justify-start text-sm" type="button"
-          :aria-label="ui.sidebarCollapsed ? 'تسجيل الخروج' : undefined" @click="signOut"
-          @mouseenter="showTip($event, 'تسجيل الخروج')" @mouseleave="hideTip"
-          @focus="showTip($event, 'تسجيل الخروج')" @blur="hideTip"
+          :aria-label="ui.sidebarCollapsed ? t('تسجيل الخروج') : undefined" @click="signOut"
+          @mouseenter="showTip($event, t('تسجيل الخروج'))" @mouseleave="hideTip"
+          @focus="showTip($event, t('تسجيل الخروج'))" @blur="hideTip"
         >
           <BaseIcon name="logout" :size="17" class="shrink-0" />
-          <span class="side__label whitespace-nowrap">تسجيل الخروج</span>
+          <span class="side__label whitespace-nowrap">{{ t('تسجيل الخروج') }}</span>
+        </button>
+
+        <!-- اللغة الأخرى باسمها بلغتها: يعرفها من لا يقرأ الحالية -->
+        <button
+          class="side__link relative btn btn-ghost w-full justify-start text-sm" type="button"
+          :lang="isAr ? 'en' : 'ar'" @click="setLocale(isAr ? 'en' : 'ar')"
+          @mouseenter="showTip($event, isAr ? 'English' : 'العربية')" @mouseleave="hideTip"
+          @focus="showTip($event, isAr ? 'English' : 'العربية')" @blur="hideTip"
+        >
+          <BaseIcon name="globe" :size="17" class="shrink-0" />
+          <span class="side__label whitespace-nowrap">{{ isAr ? 'English' : 'العربية' }}</span>
         </button>
       </div>
     </aside>
@@ -224,7 +242,7 @@ watch(
 
     <div class="flex-1 min-w-0">
       <header class="lg:hidden sticky top-0 z-20 bg-sand-0/90 backdrop-blur border-b border-sand-200 px-4 py-3 flex items-center gap-3">
-        <button type="button" aria-label="فتح القائمة" @click="ui.sidebarOpen = true">
+        <button type="button" :aria-label="t('فتح القائمة')" @click="ui.sidebarOpen = true">
           <BaseIcon name="menu" :size="22" />
         </button>
         <span class="font-medium">{{ route.meta.title }}</span>
@@ -244,7 +262,7 @@ watch(
     <Teleport to="body">
       <span
         class="side__tip" :class="{ 'is-shown': tip.show }" aria-hidden="true"
-        :style="{ top: `${tip.top}px`, right: `${tip.right}px` }"
+        :style="{ top: `${tip.top}px`, [isAr ? 'right' : 'left']: `${tip.side}px` }"
       >{{ tip.text }}</span>
     </Teleport>
   </div>
@@ -311,6 +329,11 @@ watch(
 .side__tip.is-shown {
   opacity: 1;
   transform: translate(0, -50%);
+}
+
+/* بالإنجليزية الشريط على اليسار: الانزلاق نفسه معكوساً */
+[dir='ltr'] .side__tip:not(.is-shown) {
+  transform: translate(0.25rem, -50%);
 }
 
 @media (min-width: 1024px) {

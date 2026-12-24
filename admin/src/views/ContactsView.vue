@@ -17,6 +17,7 @@ import StatusTabs from '@/components/StatusTabs.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
 import NewArrivalsBar from '@/components/NewArrivalsBar.vue'
+import { t } from '@/i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,31 +28,31 @@ const DEFAULTS = { status: 'open', q: '', topic: '', overdue: false }
 const { items, meta, loading, error, filters, load } = useResource(admin.contacts, { ...DEFAULTS, per_page: 50 })
 
 const STATUSES = [
-  { value: 'open', label: 'مفتوحة' },
-  { value: 'new', label: 'جديدة' },
-  { value: 'in_progress', label: 'قيد المعالجة' },
-  { value: 'closed', label: 'مغلقة' },
+  { value: 'open', label: t('مفتوحة') },
+  { value: 'new', label: t('جديدة') },
+  { value: 'in_progress', label: t('قيد المعالجة') },
+  { value: 'closed', label: t('مغلقة') },
 ]
 const statusCounts = computed(() => ({ ...(meta.value.status_counts ?? {}), open: meta.value.open_count ?? 0 }))
 
 /** مواضيع نموذج «تواصل معنا» كما في الموقع */
 const TOPICS = {
-  general: 'استفسار عام',
-  sponsorship: 'سؤال عن الكفالة',
-  finance: 'استفسار مالي',
-  report: 'مشكلة في تقرير',
-  partner: 'شراكة أو تطوّع',
-  complaint: 'شكوى',
+  general: t('استفسار عام'),
+  sponsorship: t('سؤال عن الكفالة'),
+  finance: t('استفسار مالي'),
+  report: t('مشكلة في تقرير'),
+  partner: t('شراكة أو تطوّع'),
+  complaint: t('شكوى'),
 }
 
 /** بدايات ردٍّ لكل موضوع: تُعدَّل قبل الإرسال، ولا تُرسل كما هي */
 const TEMPLATES = {
-  sponsorship: 'شكراً لاهتمامك بالكفالة. تبدأ الكفالة باختيار طفل من صفحة الأطفال، والدفع شهرياً أو كل ثلاثة أشهر أو سنوياً، وتصلك تقارير دورية عنه. ',
-  finance: 'شكراً لسؤالك. تُنشر أرقام الصرف كاملة في صفحة الشفافية، بنسبة ما يصل للطفل وما يُصرف على التشغيل. ',
-  report: 'نعتذر عن المشكلة في التقرير. تابعناها مع المشرف الميداني، ',
-  partner: 'شكراً لرغبتك في الشراكة أو التطوّع. ',
-  complaint: 'نعتذر عمّا حدث، ونشكرك على إخبارنا. ',
-  general: 'شكراً لتواصلك معنا. ',
+  sponsorship: t('شكراً لاهتمامك بالكفالة. تبدأ الكفالة باختيار طفل من صفحة الأطفال، والدفع شهرياً أو كل ثلاثة أشهر أو سنوياً، وتصلك تقارير دورية عنه. '),
+  finance: t('شكراً لسؤالك. تُنشر أرقام الصرف كاملة في صفحة الشفافية، بنسبة ما يصل للطفل وما يُصرف على التشغيل. '),
+  report: t('نعتذر عن المشكلة في التقرير. تابعناها مع المشرف الميداني، '),
+  partner: t('شكراً لرغبتك في الشراكة أو التطوّع. '),
+  complaint: t('نعتذر عمّا حدث، ونشكرك على إخبارنا. '),
+  general: t('شكراً لتواصلك معنا. '),
 }
 
 /* ── القائمة والمختارة ───────────────────────────────────────────────── */
@@ -98,8 +99,8 @@ function deadline(m) {
   if (!m || m.status === 'closed') return null
   const hours = meta.value.promise_hours ?? 72
   const left = Math.round(hours - (Date.now() - new Date(m.created_at)) / 3_600_000)
-  if (left < 0) return { text: `متأخرة ${num(Math.abs(left))} ساعة`, tone: 'text-rose-700', late: true }
-  return { text: `تبقّى ${num(left)} ساعة`, tone: left <= 12 ? 'text-amber-700' : 'text-sand-500' }
+  if (left < 0) return { text: t('متأخرة {n} ساعة', { n: num(Math.abs(left)) }), tone: 'text-rose-700', late: true }
+  return { text: t('تبقّى {n} ساعة', { n: num(left) }), tone: left <= 12 ? 'text-amber-700' : 'text-sand-500' }
 }
 
 /* ── الرد ────────────────────────────────────────────────────────────── */
@@ -118,14 +119,14 @@ async function send(close) {
   const m = current.value
   if (!m || sending.value) return
   if (draft.value.trim().length < 10) {
-    ui.error('الرد أقصر من أن يجيب. وضّحه أكثر.')
+    ui.error(t('الرد أقصر من أن يجيب. وضّحه أكثر.'))
     composer.value?.focus()
     return
   }
   sending.value = true
   try {
     const { data } = await admin.replyContact(m.id, draft.value.trim(), close)
-    ui.success(data.message ?? 'أُرسل الرد.')
+    ui.success(data.message ?? t('أُرسل الرد.'))
     draft.value = ''
     queue.refresh(true)
     const next = order.value[index.value + 1] ?? order.value[index.value - 1] ?? null
@@ -144,7 +145,7 @@ async function setStatus(status) {
   const m = current.value
   try {
     await admin.updateContact(m.id, status)
-    ui.success(status === 'closed' ? 'أُغلقت الرسالة.' : status === 'new' ? 'أُعيد فتح الرسالة.' : 'بدأت معالجتها.')
+    ui.success(status === 'closed' ? t('أُغلقت الرسالة.') : status === 'new' ? t('أُعيد فتح الرسالة.') : t('بدأت معالجتها.'))
     queue.refresh(true)
     await load()
     loadDetail(m.id)
@@ -158,31 +159,31 @@ async function setStatus(status) {
   <div class="flex flex-col lg:h-[calc(100dvh-4rem)]">
     <NewArrivalsBar @refresh="load" />
     <header class="mb-3">
-      <h1 class="text-2xl font-bold text-sand-900">استفسارات الزوار</h1>
+      <h1 class="text-2xl font-bold text-sand-900">{{ t('استفسارات الزوار') }}</h1>
       <p class="text-sm text-sand-500 mt-0.5">
-        من نموذج «تواصل معنا» في الموقع، ووعد الرد خلال <span class="num">{{ meta.promise_hours ?? 72 }}</span> ساعة.
-        <template v-if="meta.overdue_count"> · <button type="button" class="text-rose-700 font-medium hover:underline" @click="filters.overdue = true"><span class="num">{{ num(meta.overdue_count) }}</span> تجاوزت الوعد</button></template>
+        {{ t('من نموذج «تواصل معنا» في الموقع، ووعد الرد خلال {n} ساعة.', { n: meta.promise_hours ?? 72 }) }}
+        <template v-if="meta.overdue_count"> · <button type="button" class="text-rose-700 font-medium hover:underline" @click="filters.overdue = true">{{ t('{n} تجاوزت الوعد', { n: num(meta.overdue_count) }) }}</button></template>
       </p>
     </header>
 
-    <StatusTabs v-model="filters.status" :options="STATUSES" :counts="statusCounts" :total="meta.all_count ?? null" label="حالة الرسالة" />
+    <StatusTabs v-model="filters.status" :options="STATUSES" :counts="statusCounts" :total="meta.all_count ?? null" :label="t('حالة الرسالة')" />
 
     <div class="card flex-1 min-h-0 grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] overflow-hidden">
       <!-- ══ القائمة ══ -->
-      <aside class="flex flex-col min-h-0 lg:border-e border-sand-200" aria-label="الاستفسارات">
+      <aside class="flex flex-col min-h-0 lg:border-e border-sand-200" :aria-label="t('الاستفسارات')">
         <div class="p-3 space-y-2 border-b border-sand-200">
           <label class="relative block">
-            <span class="sr-only">ابحث بالاسم أو البريد أو النص</span>
+            <span class="sr-only">{{ t('ابحث بالاسم أو البريد أو النص') }}</span>
             <BaseIcon name="search" :size="15" class="absolute top-1/2 -translate-y-1/2 text-sand-400 pointer-events-none" style="inset-inline-start: 0.7rem" />
-            <input v-model="filters.q" type="search" class="input ps-8 !py-1.5" placeholder="الاسم، البريد، أو كلمة من الرسالة…" />
+            <input v-model="filters.q" type="search" class="input ps-8 !py-1.5" :placeholder="t('الاسم، البريد، أو كلمة من الرسالة…')" />
           </label>
           <div class="flex gap-2">
-            <select v-model="filters.topic" class="input !py-1.5 text-sm flex-1" aria-label="الموضوع">
-              <option value="">كل المواضيع</option>
+            <select v-model="filters.topic" class="input !py-1.5 text-sm flex-1" :aria-label="t('الموضوع')">
+              <option value="">{{ t('كل المواضيع') }}</option>
               <option v-for="(label, key) in TOPICS" :key="key" :value="key">{{ label }}</option>
             </select>
             <button type="button" class="chip !py-1 !text-xs shrink-0" :aria-pressed="filters.overdue" @click="filters.overdue = !filters.overdue">
-              <BaseIcon name="clock" :size="12" /> متأخرة
+              <BaseIcon name="clock" :size="12" /> {{ t('متأخرة') }}
             </button>
           </div>
         </div>
@@ -193,10 +194,10 @@ async function setStatus(status) {
           </div>
           <div v-else-if="error" class="p-6 text-center" role="alert">
             <p class="text-sm text-sand-600">{{ error }}</p>
-            <button class="btn btn-outline mt-3" type="button" @click="load">إعادة المحاولة</button>
+            <button class="btn btn-outline mt-3" type="button" @click="load">{{ t('إعادة المحاولة') }}</button>
           </div>
           <p v-else-if="!items.length" class="p-6 text-center text-sm text-sand-500">
-            {{ filters.status === 'open' ? 'لا استفسارات مفتوحة. كل الزوار أُجيبوا.' : 'لا رسائل في هذا التصنيف.' }}
+            {{ filters.status === 'open' ? t('لا استفسارات مفتوحة. كل الزوار أُجيبوا.') : t('لا رسائل في هذا التصنيف.') }}
           </p>
 
           <ul v-else class="divide-y divide-sand-100">
@@ -209,7 +210,7 @@ async function setStatus(status) {
               >
                 <span class="flex items-center gap-2">
                   <span class="font-medium text-sm text-sand-900 truncate" :class="m.status === 'new' ? 'font-semibold' : ''">{{ m.name }}</span>
-                  <span v-if="m.sponsor" class="badge bg-amber-50 text-amber-800 !text-[0.65rem]">كافل</span>
+                  <span v-if="m.sponsor" class="badge bg-amber-50 text-amber-800 !text-[0.65rem]">{{ t('كافل') }}</span>
                   <span class="ms-auto text-[0.7rem] shrink-0" :class="deadline(m)?.tone ?? 'text-sand-400'">{{ deadline(m)?.text ?? relative(m.created_at) }}</span>
                 </span>
                 <span class="block text-xs text-sand-500 truncate mt-0.5">{{ TOPICS[m.subject] ?? m.subject }} · {{ m.body }}</span>
@@ -227,14 +228,14 @@ async function setStatus(status) {
 
         <template v-else-if="current">
           <div class="flex items-start gap-3 px-4 py-3 border-b border-sand-200">
-            <button class="btn btn-ghost !p-1.5 lg:hidden" type="button" aria-label="رجوع" @click="select(null)">
-              <BaseIcon name="chevron" :size="18" />
+            <button class="btn btn-ghost !p-1.5 lg:hidden" type="button" :aria-label="t('رجوع')" @click="select(null)">
+              <BaseIcon name="chevron" :size="18" class="ltr:-scale-x-100" />
             </button>
             <div class="flex-1 min-w-0">
               <h2 id="ctTitle" class="font-semibold text-sand-900 flex flex-wrap items-center gap-2">
                 {{ current.name }}
                 <RouterLink v-if="current.sponsor" :to="`/sponsors/${current.sponsor.id}`" class="badge bg-amber-50 text-amber-800 hover:underline">
-                  كافل · <span class="num">{{ current.sponsor.code }}</span>
+                  {{ t('كافل') }} · <span class="num">{{ current.sponsor.code }}</span>
                 </RouterLink>
               </h2>
               <p class="text-xs text-sand-500 mt-0.5 flex flex-wrap gap-x-3">
@@ -250,7 +251,7 @@ async function setStatus(status) {
           </div>
 
           <!-- الرسالة وردودها -->
-          <ol class="flex-1 min-h-0 overflow-y-auto px-4 py-5 space-y-3 bg-sand-25" aria-label="المحادثة">
+          <ol class="flex-1 min-h-0 overflow-y-auto px-4 py-5 space-y-3 bg-sand-25" :aria-label="t('المحادثة')">
             <li class="flex justify-start">
               <div class="max-w-[85%] rounded-2xl px-4 py-3 bg-sand-0 border border-sand-200 text-sm leading-relaxed">
                 <p class="text-[0.7rem] text-sand-500 mb-1">{{ current.name }} · {{ dateTime(current.created_at) }}</p>
@@ -259,37 +260,37 @@ async function setStatus(status) {
             </li>
             <li v-for="r in current.replies" :key="r.id" class="flex justify-end">
               <div class="max-w-[85%] rounded-2xl px-4 py-3 bg-clay-50 text-sm leading-relaxed">
-                <p class="text-[0.7rem] text-clay-800 mb-1">ردّ {{ r.author ?? 'الفريق' }} · {{ relative(r.created_at) }}</p>
+                <p class="text-[0.7rem] text-clay-800 mb-1">{{ t('ردّ {name}', { name: r.author ?? t('الفريق') }) }} · {{ relative(r.created_at) }}</p>
                 <p class="whitespace-pre-line text-sand-900">{{ r.body }}</p>
               </div>
             </li>
             <li v-if="!current.replies?.length && current.handler" class="text-center text-xs text-sand-400">
-              {{ current.status === 'closed' ? 'أُغلقت' : 'بدأت معالجتها' }} بيد {{ current.handler.name }}، ولا رد مسجَّل من المنصة.
+              {{ current.status === 'closed' ? t('أُغلقت بيد {name}، ولا رد مسجَّل من المنصة.', { name: current.handler.name }) : t('بدأت معالجتها بيد {name}، ولا رد مسجَّل من المنصة.', { name: current.handler.name }) }}
             </li>
           </ol>
 
           <!-- الرد -->
           <form class="border-t border-sand-200 px-4 py-3 space-y-2" @submit.prevent="send(false)">
-            <label class="sr-only" for="ctReply">ردّك</label>
+            <label class="sr-only" for="ctReply">{{ t('ردّك') }}</label>
             <textarea
               id="ctReply" ref="composer" v-model="draft" class="input" rows="3" maxlength="5000"
-              :placeholder="`ردّك على ${current.name}، يصله بالبريد من عنوان المنصة…`"
+              :placeholder="t('ردّك على {name}، يصله بالبريد من عنوان المنصة…', { name: current.name })"
             />
             <div class="flex flex-wrap items-center gap-2">
               <button class="btn btn-primary" type="submit" :disabled="sending || !draft.trim()">
-                <BaseIcon :name="sending ? 'loader' : 'mail'" :size="15" :class="{ 'animate-spin': sending }" /> أرسل
+                <BaseIcon :name="sending ? 'loader' : 'mail'" :size="15" :class="{ 'animate-spin': sending }" /> {{ t('أرسل') }}
               </button>
               <button v-if="current.status !== 'closed'" class="btn btn-outline" type="button" :disabled="sending || !draft.trim()" @click="send(true)">
-                أرسل وأغلق
+                {{ t('أرسل وأغلق') }}
               </button>
-              <button v-if="!draft" class="btn btn-ghost text-sm" type="button" @click="useTemplate">ابدأ من قالب</button>
+              <button v-if="!draft" class="btn btn-ghost text-sm" type="button" @click="useTemplate">{{ t('ابدأ من قالب') }}</button>
 
               <span class="ms-auto flex items-center gap-1">
-                <button v-if="current.status === 'new'" class="btn btn-ghost text-sm" type="button" @click="setStatus('in_progress')">بدء المعالجة</button>
-                <button v-if="current.status !== 'closed'" class="btn btn-ghost text-sm" type="button" @click="setStatus('closed')">إغلاق بلا رد</button>
-                <button v-else class="btn btn-ghost text-sm" type="button" @click="setStatus('new')">إعادة فتح</button>
-                <button class="btn btn-ghost !px-2" type="button" :disabled="index <= 0" aria-label="السابقة" @click="go(-1)"><BaseIcon name="chevron" :size="15" /></button>
-                <button class="btn btn-ghost !px-2" type="button" :disabled="index >= order.length - 1" aria-label="التالية" @click="go(1)"><BaseIcon name="chevron" :size="15" style="transform: scaleX(-1)" /></button>
+                <button v-if="current.status === 'new'" class="btn btn-ghost text-sm" type="button" @click="setStatus('in_progress')">{{ t('بدء المعالجة') }}</button>
+                <button v-if="current.status !== 'closed'" class="btn btn-ghost text-sm" type="button" @click="setStatus('closed')">{{ t('إغلاق بلا رد') }}</button>
+                <button v-else class="btn btn-ghost text-sm" type="button" @click="setStatus('new')">{{ t('إعادة فتح') }}</button>
+                <button class="btn btn-ghost !px-2" type="button" :disabled="index <= 0" :aria-label="t('السابقة')" @click="go(-1)"><BaseIcon name="chevron" :size="15" class="ltr:-scale-x-100" /></button>
+                <button class="btn btn-ghost !px-2" type="button" :disabled="index >= order.length - 1" :aria-label="t('التالية')" @click="go(1)"><BaseIcon name="chevron" :size="15" class="rtl:-scale-x-100" /></button>
               </span>
             </div>
           </form>
@@ -299,7 +300,7 @@ async function setStatus(status) {
       <section v-else class="hidden lg:grid place-items-center p-10 text-center">
         <div>
           <span class="mx-auto mb-3 size-12 grid place-items-center rounded-full bg-clay-50 text-clay-700"><BaseIcon name="mail" :size="22" /></span>
-          <p class="font-medium text-sand-900">{{ items.length ? 'اختر رسالة' : 'لا استفسارات هنا' }}</p>
+          <p class="font-medium text-sand-900">{{ items.length ? t('اختر رسالة') : t('لا استفسارات هنا') }}</p>
         </div>
       </section>
     </div>

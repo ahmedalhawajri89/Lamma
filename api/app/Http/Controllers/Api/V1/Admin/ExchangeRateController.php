@@ -49,6 +49,6 @@ class ExchangeRateController extends Controller
         activity('settings')->causedBy($request->user())->event('settings_updated')
             ->withProperties(['result' => $output])->log('حدّث أسعار الصرف يدوياً');
 
-        return response()->json(['message' => $output ?: 'حُدّثت الأسعار.'], $code === 0 ? 200 : 502);
+        return response()->json(['message' => $output ?: __('حُدّثت الأسعار.')], $code === 0 ? 200 : 502);
     }
 }

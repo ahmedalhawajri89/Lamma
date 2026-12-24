@@ -22,6 +22,7 @@ use App\Models\PostCategory;
 use App\Models\Setting;
 use App\Models\Testimonial;
 use App\Services\RichText;
+use App\Support\Locale;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,7 +56,7 @@ class ContentController extends Controller
             }));
 
         $posts = (clone $base)
-            ->with(['category:id,name_ar', 'author:id,name'])
+            ->with(['category:id,name_ar,name_en', 'author:id,name'])
             ->when($request->filled('status'), fn ($q) => $q->displayStatus($request->string('status')->toString()))
             ->latest('created_at')
             ->paginate($this->perPage($request, 20));
@@ -75,8 +76,8 @@ class ContentController extends Controller
                 'status_counts' => $counts,
                 'all_count' => $counts->sum(),
                 // للقائمة المنسدلة في المحرّر، والحالات من الـ enum نفسه
-                'categories' => PostCategory::orderBy('sort_order')->get(['id', 'name_ar'])
-                    ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name_ar]),
+                'categories' => PostCategory::orderBy('sort_order')->get(['id', 'name_ar', 'name_en'])
+                    ->map(fn ($c) => ['id' => $c->id, 'name' => Locale::pick($c->name_ar, $c->name_en)]),
                 'statuses' => PostStatus::options(),
             ],
         ]);
@@ -88,10 +89,10 @@ class ContentController extends Controller
         abort_unless($request->user()->can('content.manage'), 403);
 
         return response()->json([
-            'data' => new PostResource($post->load(['category:id,name_ar', 'author:id,name'])),
+            'data' => new PostResource($post->load(['category:id,name_ar,name_en', 'author:id,name'])),
             'meta' => [
-                'categories' => PostCategory::orderBy('sort_order')->get(['id', 'name_ar'])
-                    ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name_ar]),
+                'categories' => PostCategory::orderBy('sort_order')->get(['id', 'name_ar', 'name_en'])
+                    ->map(fn ($c) => ['id' => $c->id, 'name' => Locale::pick($c->name_ar, $c->name_en)]),
                 'statuses' => PostStatus::options(),
             ],
         ]);
@@ -196,7 +197,7 @@ class ContentController extends Controller
         $request->validate([
             'image' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:'.config('kafala.uploads.max_size_kb')],
         ], [
-            'image.mimes' => 'الصورة JPG أو PNG أو WebP.',
+            'image.mimes' => __('الصورة JPG أو PNG أو WebP.'),
         ]);
 
         $path = $request->file('image')->store('posts/inline', 'public');
@@ -225,7 +226,7 @@ class ContentController extends Controller
         $this->flushPublic();
 
         return response()->json([
-            'message' => 'أُضيف العنصر.',
+            'message' => __('أُضيف العنصر.'),
             'data' => $item,
         ], 201);
     }
@@ -242,7 +243,7 @@ class ContentController extends Controller
         $this->audit($request, $item, 'updated', 'عدّل عنصر محتوى', $item->only(array_keys($validated)), $before);
         $this->flushPublic();
 
-        return response()->json(['message' => 'حُفظت التعديلات.', 'data' => $item->fresh()]);
+        return response()->json(['message' => __('حُفظت التعديلات.'), 'data' => $item->fresh()]);
     }
 
     /**
@@ -272,7 +273,7 @@ class ContentController extends Controller
         $this->flushPublic();
 
         return response()->json([
-            'message' => 'حُفظ الترتيب.',
+            'message' => __('حُفظ الترتيب.'),
             'data' => $model::query()->orderBy('sort_order')->get(),
         ]);
     }
@@ -289,7 +290,7 @@ class ContentController extends Controller
         $this->audit($request, $item, 'deleted', 'حذف عنصر محتوى', [], $snapshot);
         $this->flushPublic();
 
-        return response()->json(['message' => 'حُذف العنصر.']);
+        return response()->json(['message' => __('حُذف العنصر.')]);
     }
 
     public function contacts(Request $request): JsonResponse
@@ -338,7 +339,7 @@ class ContentController extends Controller
             ['status' => $validated['status']], ['status' => $old->value]);
 
         return response()->json([
-            'message' => 'حُدّثت حالة الرسالة.',
+            'message' => __('حُدّثت حالة الرسالة.'),
             'data' => $contact->fresh()->load('handler:id,name'),
         ]);
     }
@@ -391,7 +392,7 @@ class ContentController extends Controller
                 /** @var Model|null $causer */
                 $causer = $a->causer;
                 foreach (array_keys($a->properties['attributes'] ?? []) as $key) {
-                    $last[$key] ??= ['by' => $causer?->getAttribute('name') ?? 'النظام', 'at' => $a->created_at?->toIso8601String()];
+                    $last[$key] ??= ['by' => $causer?->getAttribute('name') ?? __('النظام'), 'at' => $a->created_at?->toIso8601String()];
                 }
             });
 
@@ -455,7 +456,7 @@ class ContentController extends Controller
         $rows = collect($request->input('settings'))->keyBy(fn ($r) => $r['group'].'.'.$r['key']);
         $unknown = $rows->keys()->diff(array_keys($schema));
         if ($unknown->isNotEmpty()) {
-            throw ValidationException::withMessages(['settings' => 'إعداد غير معروف: '.$unknown->implode('، ')]);
+            throw ValidationException::withMessages(['settings' => __('إعداد غير معروف: :keys', ['keys' => $unknown->implode(__('، '))])]);
         }
 
         // القواعد على القيم نفسها، بأسماء حقول تعرفها الواجهة (`site.email`)
@@ -500,7 +501,7 @@ class ContentController extends Controller
                 ->log('عدّل الإعدادات');
         }
 
-        return response()->json(['message' => 'حُفظت الإعدادات.', 'data' => $after]);
+        return response()->json(['message' => __('حُفظت الإعدادات.'), 'data' => $after]);
     }
 
     /**
@@ -521,7 +522,7 @@ class ContentController extends Controller
          */
         if (($data['status'] ?? null) === PostStatus::Scheduled->value) {
             if (empty($data['published_at']) || ! Carbon::parse($data['published_at'])->isFuture()) {
-                throw ValidationException::withMessages(['published_at' => 'اختر تاريخاً قادماً لجدولة النشر.']);
+                throw ValidationException::withMessages(['published_at' => __('اختر تاريخاً قادماً لجدولة النشر.')]);
             }
             $data['status'] = PostStatus::Published->value;
         }
@@ -540,11 +541,11 @@ class ContentController extends Controller
         $now = $post->displayStatus();
 
         return match (true) {
-            $now === PostStatus::Scheduled && $was !== PostStatus::Scheduled => 'جُدول المقال، ويُنشر في '.$post->published_at->translatedFormat('j F Y').'.',
-            $now === PostStatus::Published && $was !== PostStatus::Published => 'نُشر المقال على الموقع.',
-            $now === PostStatus::Draft && $was !== null && $was !== PostStatus::Draft => 'أُلغي النشر، وصار المقال مسوّدة لا تظهر على الموقع.',
-            $now === PostStatus::Draft => 'حُفظت المسوّدة. لا تظهر على الموقع حتى تنشرها.',
-            default => 'حُفظت التعديلات.',
+            $now === PostStatus::Scheduled && $was !== PostStatus::Scheduled => __('جُدول المقال، ويُنشر في :date.', ['date' => $post->published_at->translatedFormat('j F Y')]),
+            $now === PostStatus::Published && $was !== PostStatus::Published => __('نُشر المقال على الموقع.'),
+            $now === PostStatus::Draft && $was !== null && $was !== PostStatus::Draft => __('أُلغي النشر، وصار المقال مسوّدة لا تظهر على الموقع.'),
+            $now === PostStatus::Draft => __('حُفظت المسوّدة. لا تظهر على الموقع حتى تنشرها.'),
+            default => __('حُفظت التعديلات.'),
         };
     }
 
@@ -555,7 +556,7 @@ class ContentController extends Controller
             'faqs' => Faq::class,
             'testimonials' => Testimonial::class,
             'partners' => Partner::class,
-            default => abort(404, 'نوع محتوى غير معروف.'),
+            default => abort(404, __('نوع محتوى غير معروف.')),
         };
     }
 

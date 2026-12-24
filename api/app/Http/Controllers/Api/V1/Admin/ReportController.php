@@ -146,7 +146,7 @@ class ReportController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'أُنشئت مسوّدة التقرير.',
+            'message' => __('أُنشئت مسوّدة التقرير.'),
             'data' => new ReportResource($report->load('orphan')),
         ], 201);
     }
@@ -167,7 +167,7 @@ class ReportController extends Controller
         $report->update($validated);
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
+            'message' => __('حُفظت التعديلات.'),
             'data' => new ReportResource($report->fresh()->load('orphan')),
         ]);
     }
@@ -177,13 +177,13 @@ class ReportController extends Controller
     {
         $this->authorize('update', $report);
 
-        abort_if($report->status !== ReportStatus::Draft, 422, 'لا يُرسَل إلا تقرير في حالة مسوّدة.');
+        abort_if($report->status !== ReportStatus::Draft, 422, __('لا يُرسَل إلا تقرير في حالة مسوّدة.'));
 
         // تبقى ملاحظة المراجع ليرى من يراجعه بعدها ما طُلب، أما علامة الإرجاع فتزول
         $report->update(['status' => ReportStatus::Submitted, 'returned_at' => null]);
 
         return response()->json([
-            'message' => 'أُرسل التقرير للمراجعة.',
+            'message' => __('أُرسل التقرير للمراجعة.'),
             'data' => new ReportResource($report->fresh()),
         ]);
     }
@@ -198,7 +198,7 @@ class ReportController extends Controller
         activity()->performedOn($report)->causedBy(request()->user())->event('approved')->log('اعتمد تقريراً');
 
         return response()->json([
-            'message' => 'اعتُمد التقرير، وأُخذت لقطة من صرف الربع.',
+            'message' => __('اعتُمد التقرير، وأُخذت لقطة من صرف الربع.'),
             'data' => new ReportResource($approved),
         ]);
     }
@@ -213,13 +213,13 @@ class ReportController extends Controller
     {
         $this->authorize('return', $report);
 
-        abort_if($report->status !== ReportStatus::Submitted, 422, 'لا يُرجَع إلا تقرير مُرسل للمراجعة.');
+        abort_if($report->status !== ReportStatus::Submitted, 422, __('لا يُرجَع إلا تقرير مُرسل للمراجعة.'));
 
         $validated = $request->validate([
             'note' => ['required', 'string', 'min:5', 'max:1000'],
         ], [
-            'note.required' => 'اكتب ما يحتاج التقرير إلى تعديله.',
-            'note.min' => 'الملاحظة قصيرة جداً، وضّح ما المطلوب.',
+            'note.required' => __('اكتب ما يحتاج التقرير إلى تعديله.'),
+            'note.min' => __('الملاحظة قصيرة جداً، وضّح ما المطلوب.'),
         ]);
 
         $report->update([
@@ -236,7 +236,7 @@ class ReportController extends Controller
             ->log('أرجع تقريراً للتعديل');
 
         return response()->json([
-            'message' => 'أُرجع التقرير لكاتبه مع ملاحظتك.',
+            'message' => __('أُرجع التقرير لكاتبه مع ملاحظتك.'),
             'data' => new ReportResource($report->fresh()),
         ]);
     }
@@ -249,7 +249,7 @@ class ReportController extends Controller
         activity()->performedOn($report)->causedBy(request()->user())->event('published')->log('نشر تقريراً للكفلاء');
 
         return response()->json([
-            'message' => 'نُشر التقرير. سيراه الكفلاء في لوحاتهم.',
+            'message' => __('نُشر التقرير. سيراه الكفلاء في لوحاتهم.'),
             'data' => new ReportResource($published),
         ]);
     }

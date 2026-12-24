@@ -133,8 +133,8 @@ class DocumentController extends Controller
                 'max:'.config('kafala.uploads.max_size_kb'),
             ],
         ], [
-            'file.mimetypes' => 'الملف يجب أن يكون PDF أو صورة.',
-            'file.max' => 'حجم الملف أكبر من المسموح.',
+            'file.mimetypes' => __('الملف يجب أن يكون PDF أو صورة.'),
+            'file.max' => __('حجم الملف أكبر من المسموح.'),
         ]);
 
         $file = $request->file('file');
@@ -162,8 +162,8 @@ class DocumentController extends Controller
 
         return response()->json([
             'message' => $promoted
-                ? 'رُفع المستند. اكتملت المستندات فدخل الملف طابور التوثيق.'
-                : 'رُفع المستند. يحتاج تحقّقاً قبل أن يُحتسب في توثيق الملف.',
+                ? __('رُفع المستند. اكتملت المستندات فدخل الملف طابور التوثيق.')
+                : __('رُفع المستند. يحتاج تحقّقاً قبل أن يُحتسب في توثيق الملف.'),
             'data' => new OrphanDocumentResource($document),
         ], 201);
     }
@@ -178,10 +178,10 @@ class DocumentController extends Controller
          * ومن رفع المستند لا يتحقق منه: كان المشرف يرفع ويتحقق بنفسه، فيمرّر
          * شخص واحد الملف كله، وهو ما وُجد فصل المهام لمنعه.
          */
-        abort_unless($request->user()->can('orphans.verify'), 403, 'التحقق من المستندات لمن يوثّق الملفات.');
-        abort_if($document->uploaded_by === $request->user()->id, 422, 'رفعت هذا المستند بنفسك، فيتحقق منه غيرك.');
-        abort_if($document->verified_at !== null, 409, 'تُحقِّق من هذا المستند من قبل.');
-        abort_if($document->rejected_at !== null, 409, 'رُفض هذا المستند. يُرفع بدلاً منه مستند جديد.');
+        abort_unless($request->user()->can('orphans.verify'), 403, __('التحقق من المستندات لمن يوثّق الملفات.'));
+        abort_if($document->uploaded_by === $request->user()->id, 422, __('رفعت هذا المستند بنفسك، فيتحقق منه غيرك.'));
+        abort_if($document->verified_at !== null, 409, __('تُحقِّق من هذا المستند من قبل.'));
+        abort_if($document->rejected_at !== null, 409, __('رُفض هذا المستند. يُرفع بدلاً منه مستند جديد.'));
 
         $document->update([
             'verified_at' => now(),
@@ -193,7 +193,7 @@ class DocumentController extends Controller
             ->log('تحقّق من مستند');
 
         return response()->json([
-            'message' => 'تُحقِّق من المستند.',
+            'message' => __('تُحقِّق من المستند.'),
             'data' => new OrphanDocumentResource($document->fresh()),
             // اكتملت المستندات الثلاثة والملف لم يُوثَّق: الخطوة التالية التوثيق
             'orphan_ready' => $document->orphan->verified_at === null && $this->documentsComplete($document->orphan),
@@ -207,27 +207,27 @@ class DocumentController extends Controller
     public function reject(Request $request, OrphanDocument $document): JsonResponse
     {
         $this->authorize('view', $document->orphan);
-        abort_unless($request->user()->can('orphans.verify'), 403, 'رفض المستندات لمن يوثّق الملفات.');
+        abort_unless($request->user()->can('orphans.verify'), 403, __('رفض المستندات لمن يوثّق الملفات.'));
 
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:255'],
         ], [
-            'reason.required' => 'اكتب سبب الرفض، يقرؤه من رفع المستند.',
-            'reason.min' => 'وضّح السبب أكثر.',
-            'reason.max' => 'اختصر السبب إلى 255 حرفاً.',
+            'reason.required' => __('اكتب سبب الرفض، يقرؤه من رفع المستند.'),
+            'reason.min' => __('وضّح السبب أكثر.'),
+            'reason.max' => __('اختصر السبب إلى 255 حرفاً.'),
         ]);
 
         $updated = OrphanDocument::query()->whereKey($document->id)
             ->whereNull('verified_at')->whereNull('rejected_at')
             ->update(['rejected_at' => now(), 'rejected_by' => $request->user()->id, 'rejection_reason' => $validated['reason']]);
-        abort_if($updated === 0, 409, 'سبق اتخاذ قرار في هذا المستند.');
+        abort_if($updated === 0, 409, __('سبق اتخاذ قرار في هذا المستند.'));
 
         activity()->performedOn($document->orphan)->causedBy($request->user())->event('document_rejected')
             ->withProperties(['document_id' => $document->id, 'type' => $document->type->value, 'reason' => $validated['reason']])
             ->log('رفض مستنداً');
 
         return response()->json([
-            'message' => 'رُفض المستند، ويظهر سببه في ملف الطفل.',
+            'message' => __('رُفض المستند، ويظهر سببه في ملف الطفل.'),
             'data' => new OrphanDocumentResource($document->fresh()),
         ]);
     }
@@ -273,7 +273,7 @@ class DocumentController extends Controller
         $this->authorize('view', $document->orphan);
         abort_unless($request->user()->can('documents.manage'), 403);
 
-        abort_unless(Storage::disk('local')->exists($document->path), 404, 'الملف غير موجود على الخادم.');
+        abort_unless(Storage::disk('local')->exists($document->path), 404, __('الملف غير موجود على الخادم.'));
 
         activity()
             ->performedOn($document->orphan)
@@ -304,11 +304,11 @@ class DocumentController extends Controller
         abort_unless($request->user()->can('documents.manage'), 403);
 
         // مستند مُتحقَّق منه لا يُحذف: توثيق الملف قائم عليه
-        abort_if($document->verified_at !== null, 422, 'لا يُحذف مستند مُتحقَّق منه — توثيق الملف قائم عليه.');
+        abort_if($document->verified_at !== null, 422, __('لا يُحذف مستند مُتحقَّق منه — توثيق الملف قائم عليه.'));
 
         Storage::disk('local')->delete($document->path);
         $document->delete();
 
-        return response()->json(['message' => 'حُذف المستند.']);
+        return response()->json(['message' => __('حُذف المستند.')]);
     }
 }

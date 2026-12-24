@@ -26,7 +26,7 @@ class RefundPayment
             // قفل الصف: مستردّان في اللحظة نفسها لا يردّان المبلغ مرتين
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
-            abort_unless($payment->status === PaymentStatus::Succeeded, 409, 'هذه الدفعة ليست قائمة فتُستردّ.');
+            abort_unless($payment->status === PaymentStatus::Succeeded, 409, __('هذه الدفعة ليست قائمة فتُستردّ.'));
 
             $payment->forceFill([
                 'status' => PaymentStatus::Refunded,

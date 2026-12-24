@@ -20,6 +20,7 @@ import PaginationBar from '@/components/PaginationBar.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
 import AssociationFormModal from '@/components/AssociationFormModal.vue'
+import { t, isAr, pick } from '@/i18n'
 
 const ui = useUiStore()
 
@@ -28,15 +29,15 @@ const { items, meta, loading, filters, reset, load, error } = useResource(admin.
 const dirty = computed(() => Boolean(filters.q || filters.country_id))
 
 const STATUSES = [
-  { value: 'under_review', label: 'قيد المراجعة' },
-  { value: 'verified', label: 'موثّقة' },
-  { value: 'suspended', label: 'موقوفة' },
+  { value: 'under_review', label: t('قيد المراجعة') },
+  { value: 'verified', label: t('موثّقة') },
+  { value: 'suspended', label: pick('موقوفة', 'Suspended') },
 ]
 
 const columns = [
-  { key: 'name', label: 'الجمعية' },
-  { key: 'reach', label: 'ما تتابعه' },
-  { key: 'status', label: 'الحالة' },
+  { key: 'name', label: t('الجمعية') },
+  { key: 'reach', label: t('ما تتابعه') },
+  { key: 'status', label: t('الحالة') },
   { key: 'actions', label: '' },
 ]
 
@@ -50,6 +51,9 @@ onMounted(async () => {
   }
 })
 
+/** اسم الجمعية بلغة اللوحة، والعربي إن لم يُكتب الإنجليزي */
+const nameOf = (row) => (isAr ? row.name_ar : (row.name_en || row.name_ar))
+
 /* ── النموذج ─────────────────────────────────────────────────────────── */
 const formOpen = ref(false)
 const editing = ref(null)
@@ -60,9 +64,9 @@ function onSaved() { formOpen.value = false; load() }
 /* ── التوثيق والإيقاف ────────────────────────────────────────────────── */
 async function verify(row) {
   const ok = await confirmDialog({
-    title: `توثيق «${row.name_ar}»`,
-    message: 'بالتوثيق تؤكّد أنك راجعت تسجيلها، وأنها وقّعت سياسة حماية الطفل، وأقرّت بأن أطفالها يعيشون في أسرهم.\nبعده يصير نشر أطفالها للكفالة ممكناً، وتظهر لها صفحة على الموقع.',
-    confirmLabel: 'وثّق الجمعية',
+    title: t('توثيق «{name}»', { name: nameOf(row) }),
+    message: `${t('بالتوثيق تؤكّد أنك راجعت تسجيلها، وأنها وقّعت سياسة حماية الطفل، وأقرّت بأن أطفالها يعيشون في أسرهم.')}\n${t('بعده يصير نشر أطفالها للكفالة ممكناً، وتظهر لها صفحة على الموقع.')}`,
+    confirmLabel: t('وثّق الجمعية'),
   })
   if (!ok) return
   try {
@@ -76,10 +80,10 @@ async function verify(row) {
 
 async function suspend(row) {
   const answer = await confirmDialog({
-    title: `إيقاف «${row.name_ar}»`,
-    message: 'يُخفى أطفالها من الموقع فوراً، ولا تُسند إليها أسرٌ جديدة. كفالاتهم القائمة مستمرة.',
-    reason: 'required', reasonLabel: 'سبب الإيقاف', maxLength: 300,
-    confirmLabel: 'أوقف الجمعية', danger: true,
+    title: t('إيقاف «{name}»', { name: nameOf(row) }),
+    message: t('يُخفى أطفالها من الموقع فوراً، ولا تُسند إليها أسرٌ جديدة. كفالاتهم القائمة مستمرة.'),
+    reason: 'required', reasonLabel: t('سبب الإيقاف'), maxLength: 300,
+    confirmLabel: t('أوقف الجمعية'), danger: true,
   })
   if (!answer) return
   try {
@@ -94,29 +98,29 @@ async function suspend(row) {
 
 <template>
   <div>
-    <PageHeader title="الجمعيات الشريكة" subtitle="من تعرف أسر الأطفال وتزورها، ويُنشر أطفالها عبرها">
+    <PageHeader :title="t('الجمعيات الشريكة')" :subtitle="t('من تعرف أسر الأطفال وتزورها، ويُنشر أطفالها عبرها')">
       <template #actions>
         <button class="btn btn-primary" type="button" @click="create">
-          <BaseIcon name="plus" :size="16" /> جمعية جديدة
+          <BaseIcon name="plus" :size="16" /> {{ t('جمعية جديدة') }}
         </button>
       </template>
     </PageHeader>
 
     <StatusTabs
       v-model="filters.status" :options="STATUSES" :counts="meta.status_counts ?? {}" :total="meta.all_count ?? null"
-      all-label="الكل" label="الحالة"
+      :all-label="t('الكل')" :label="t('الحالة')"
     />
 
-    <FilterBar v-model:search="filters.q" search-placeholder="اسم الجمعية أو رقم تسجيلها…" :dirty="dirty" @reset="reset">
-      <select v-model="filters.country_id" class="input !w-auto" aria-label="البلد">
-        <option value="">كل البلدان</option>
+    <FilterBar v-model:search="filters.q" :search-placeholder="t('اسم الجمعية أو رقم تسجيلها…')" :dirty="dirty" @reset="reset">
+      <select v-model="filters.country_id" class="input !w-auto" :aria-label="t('البلد')">
+        <option value="">{{ t('كل البلدان') }}</option>
         <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.name }}</option>
       </select>
     </FilterBar>
 
     <DataTable
       :error="error" :columns="columns" :rows="items" :loading="loading"
-      clickable empty-text="لا جمعيات بهذه الفلاتر."
+      clickable :empty-text="t('لا جمعيات بهذه الفلاتر.')"
       @retry="load" @row-click="edit"
     >
       <template #name="{ row }">
@@ -125,7 +129,7 @@ async function suspend(row) {
             <BaseIcon name="handshake" :size="18" />
           </span>
           <span class="min-w-0">
-            <span class="font-medium">{{ row.name_ar }}</span>
+            <span class="font-medium">{{ nameOf(row) }}</span>
             <span class="block text-xs text-sand-500">
               {{ row.country }}<template v-if="row.registration_number"> · <span class="num" dir="ltr">{{ row.registration_number }}</span></template>
             </span>
@@ -134,25 +138,25 @@ async function suspend(row) {
       </template>
 
       <template #reach="{ row }">
-        <span class="text-sm"><span class="num">{{ num(row.families_count ?? 0) }}</span> أسرة · <span class="num">{{ num(row.children_count ?? 0) }}</span> طفلاً</span>
-        <span class="block text-xs text-sand-500"><span class="num">{{ num(row.staff_count ?? 0) }}</span> من فريقها في اللوحة</span>
+        <span class="text-sm">{{ plural(row.families_count ?? 0, { ar: { one: '{n} أسرة', other: '{n} أسرة' }, en: { one: '1 family', other: '{n} families' } }) }} · {{ plural(row.children_count ?? 0, { ar: { one: '{n} طفلاً', other: '{n} طفلاً' }, en: { one: '1 child', other: '{n} children' } }) }}</span>
+        <span class="block text-xs text-sand-500">{{ t('{n} من فريقها في اللوحة', { n: num(row.staff_count ?? 0) }) }}</span>
       </template>
 
       <template #status="{ row }">
         <StatusBadge :label="row.status_label" :value="row.status" />
-        <span v-if="row.status === 'verified' && row.verified_at" class="block text-xs text-sand-500 mt-1">منذ {{ date(row.verified_at) }}</span>
+        <span v-if="row.status === 'verified' && row.verified_at" class="block text-xs text-sand-500 mt-1">{{ pick(t('منذ {date}', { date: date(row.verified_at) }), `Since ${date(row.verified_at)}`) }}</span>
         <span v-else-if="row.status === 'suspended' && row.suspension_reason" class="block text-xs text-rose-700 mt-1 max-w-56 truncate" :title="row.suspension_reason">{{ row.suspension_reason }}</span>
       </template>
 
       <template #actions="{ row }">
         <span class="flex items-center justify-end gap-2" @click.stop>
-          <a v-if="row.public_url" :href="row.public_url" target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" title="صفحتها على الموقع" aria-label="صفحتها على الموقع">
+          <a v-if="row.public_url" :href="row.public_url" target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" :title="t('صفحتها على الموقع')" :aria-label="t('صفحتها على الموقع')">
             <BaseIcon name="external" :size="16" />
           </a>
           <button v-if="row.status !== 'verified'" type="button" class="btn btn-outline !py-1.5" @click="verify(row)">
-            <BaseIcon name="check" :size="15" /> وثّق
+            <BaseIcon name="check" :size="15" /> {{ t('وثّق') }}
           </button>
-          <button v-if="row.status !== 'suspended'" type="button" class="btn btn-ghost !py-1.5 text-rose-700" @click="suspend(row)">أوقف</button>
+          <button v-if="row.status !== 'suspended'" type="button" class="btn btn-ghost !py-1.5 text-rose-700" @click="suspend(row)">{{ t('أوقف') }}</button>
         </span>
       </template>
     </DataTable>

@@ -19,6 +19,7 @@ use App\Models\Payment;
 use App\Models\Report;
 use App\Models\Sponsor;
 use App\Models\Sponsorship;
+use App\Support\Locale;
 use App\Support\StaffScope;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -207,32 +208,34 @@ class MetricsService
        ٣. التوزيعات
        ================================================================ */
 
-    /** @return array<int, array{label: string, value: int, extra: mixed}> */
+    /** @return array<int, array<string, mixed>> */
     public function byCountry(): array
     {
-        return Cache::remember('metrics.by_country', self::CACHE_TTL, fn (): array => DB::table('orphans')
+        // يُخزَّن الاسمان ويُختار بلغة الطلب عند القراءة: مخزنٌ واحد للغتين
+        return self::localizeLabels(Cache::remember('metrics.by_country', self::CACHE_TTL, fn (): array => DB::table('orphans')
             ->join('families', 'families.id', '=', 'orphans.family_id')
             ->join('countries', 'countries.id', '=', 'families.country_id')
             ->whereNull('orphans.deleted_at')
-            ->selectRaw('countries.name_ar as label, countries.flag_emoji as extra')
+            ->selectRaw('countries.name_ar as label, countries.name_en as label_en, countries.flag_emoji as extra')
             ->selectRaw('COUNT(*) as value')
             ->selectRaw('ROUND(AVG(orphans.funded_percent)) as funded')
-            ->groupBy('countries.id', 'countries.name_ar', 'countries.flag_emoji')
+            ->groupBy('countries.id', 'countries.name_ar', 'countries.name_en', 'countries.flag_emoji')
             ->orderByDesc('value')
             ->get()
             ->map(static fn ($r): array => [
                 'label' => $r->label,
+                'label_en' => $r->label_en,
                 'value' => (int) $r->value,
                 'extra' => $r->extra,
                 'funded' => (int) $r->funded,
             ])
-            ->all());
+            ->all()));
     }
 
     /** @return array<int, array<string, mixed>> */
     public function byProgram(): array
     {
-        return Cache::remember('metrics.by_program', self::CACHE_TTL, fn (): array => DB::table('programs')
+        return self::localizeLabels(Cache::remember('metrics.by_program', self::CACHE_TTL, fn (): array => DB::table('programs')
             ->leftJoin('orphans', function ($join): void {
                 $join->on('orphans.program_id', '=', 'programs.id')
                     ->whereNull('orphans.deleted_at');
@@ -242,21 +245,39 @@ class MetricsService
                     ->where('sponsorships.status', '=', SponsorshipStatus::Active->value)
                     ->whereNull('sponsorships.deleted_at');
             })
-            ->selectRaw('programs.slug, programs.name_ar as label, programs.accent')
+            ->selectRaw('programs.slug, programs.name_ar as label, programs.name_en as label_en, programs.accent')
             ->selectRaw('COUNT(DISTINCT orphans.id) as orphans')
             ->selectRaw('COUNT(DISTINCT sponsorships.id) as sponsorships')
             ->selectRaw('COALESCE(SUM(DISTINCT sponsorships.monthly_amount), 0) as amount')
-            ->groupBy('programs.id', 'programs.slug', 'programs.name_ar', 'programs.accent')
+            ->groupBy('programs.id', 'programs.slug', 'programs.name_ar', 'programs.name_en', 'programs.accent')
             ->orderBy('programs.sort_order')
             ->get()
             ->map(static fn ($r): array => [
                 'slug' => $r->slug,
                 'label' => $r->label,
+                'label_en' => $r->label_en,
                 'accent' => $r->accent,
                 'orphans' => (int) $r->orphans,
                 'sponsorships' => (int) $r->sponsorships,
             ])
-            ->all());
+            ->all()));
+    }
+
+    /**
+     * الاسم بلغة الطلب من صفوفٍ خُزّن فيها الاسمان (label / label_en)،
+     * ثم يُحذف المقابل الإنجليزي فيبقى شكل الصف كما كان.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private static function localizeLabels(array $rows): array
+    {
+        return array_map(static function (array $row): array {
+            $row['label'] = Locale::pick($row['label'], $row['label_en'] ?? null);
+            unset($row['label_en']);
+
+            return $row;
+        }, $rows);
     }
 
     /**
@@ -267,7 +288,8 @@ class MetricsService
      */
     public function fundingBuckets(): array
     {
-        return Cache::remember('metrics.funding_buckets', self::CACHE_TTL, function (): array {
+        // المخبّأ بالعربية، والتسمية تُترجم عند القراءة بلغة الطلب
+        return array_map(fn (array $b): array => ['label' => __($b['label']), 'value' => $b['value']], Cache::remember('metrics.funding_buckets', self::CACHE_TTL, function (): array {
             /**
              * الحالتان معاً لا `active` وحدها: المراقب يرفع الحالة إلى
              * `fully_funded` فور بلوغ التمويل مئة بالمئة، فقصر الاستعلام
@@ -288,7 +310,7 @@ class MetricsService
                 ['label' => 'من 50% إلى 99%', 'value' => (int) $row->mid],
                 ['label' => 'مكتمل', 'value' => (int) $row->full],
             ];
-        });
+        }));
     }
 
     /**

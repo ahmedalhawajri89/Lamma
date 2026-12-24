@@ -8,6 +8,7 @@
 import { ref, watch, computed } from 'vue'
 import FormModal from './FormModal.vue'
 import { confirmState, settleConfirm } from '@/composables/useConfirm'
+import { t } from '@/i18n'
 
 const text = ref('')
 const error = ref('')
@@ -32,12 +33,12 @@ function submit() {
   const reason = text.value.trim()
 
   if (confirmState.reason === 'required' && !reason) {
-    error.value = `${confirmState.reasonLabel} مطلوب.`
+    error.value = t('{label} مطلوب.', { label: confirmState.reasonLabel })
     return
   }
 
   if (reason && reason.length < confirmState.minLength) {
-    error.value = `وضّح أكثر: ${confirmState.minLength} أحرف على الأقل.`
+    error.value = t('وضّح أكثر: {n} أحرف على الأقل.', { n: confirmState.minLength })
     return
   }
 
@@ -61,7 +62,7 @@ function submit() {
     <div v-if="hasReason">
       <label class="block text-sm font-medium mb-1.5" for="confirm-reason">
         {{ confirmState.reasonLabel }}
-        <span v-if="confirmState.reason === 'optional'" class="text-sand-500 font-normal">(اختياري)</span>
+        <span v-if="confirmState.reason === 'optional'" class="text-sand-500 font-normal">{{ t('(اختياري)') }}</span>
       </label>
       <textarea
         id="confirm-reason" v-model="text" rows="3" class="input" data-autofocus
@@ -73,7 +74,7 @@ function submit() {
     </div>
 
     <template #actions>
-      <button class="btn btn-outline" type="button" @click="cancel">تراجع</button>
+      <button class="btn btn-outline" type="button" @click="cancel">{{ t('تراجع') }}</button>
       <button
         class="btn" type="submit"
         :class="confirmState.danger ? 'bg-rose-700 text-white hover:bg-rose-600' : 'btn-primary'"

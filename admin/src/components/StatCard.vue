@@ -43,7 +43,7 @@ function display() {
          :class="change >= 0 ? 'text-olive-700' : 'text-rose-700'">
         <BaseIcon name="trend" :size="13" :style="change < 0 ? 'transform:scaleY(-1)' : ''" />
         <span class="num">{{ change > 0 ? '+' : '' }}{{ change }}%</span>
-        <span class="text-sand-500">عن الشهر الماضي</span>
+        <span class="text-sand-500">{{ t('عن الشهر الماضي') }}</span>
       </p>
 
       <p v-else-if="hint" class="text-xs text-sand-500 mt-1">{{ hint }}</p>

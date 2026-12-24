@@ -14,6 +14,7 @@ import { useUiStore } from '@/stores/ui'
 import { date, dateTime, num, relative, EMPTY } from '@/utils/format'
 import StatusBadge from './StatusBadge.vue'
 import BaseIcon from './BaseIcon.vue'
+import { t } from '@/i18n'
 
 const props = defineProps({
   id: { type: Number, default: null },
@@ -52,7 +53,7 @@ watch(() => props.id, (id) => {
 }, { immediate: true })
 defineExpose({ reload: () => props.id && load(props.id) })
 
-const ROLE = { admin: 'مدير النظام', accountant: 'محاسب', field_supervisor: 'مشرف ميداني' }
+const ROLE = { admin: t('مدير النظام'), accountant: t('محاسب'), field_supervisor: t('مشرف ميداني') }
 const role = computed(() => u.value?.roles?.[0])
 const initial = computed(() => (u.value?.name ?? '').trim().charAt(0))
 
@@ -70,22 +71,22 @@ async function setStatus(status) {
   const suspending = status === 'suspended'
   const ok = await confirmDialog(suspending
     ? {
-        title: `إيقاف حساب ${u.value.name}`,
-        message: 'يخرج من اللوحة فوراً على كل أجهزته، ولا يدخل حتى يُعاد تفعيله. لا يُحذف شيء مما سجّله.',
-        confirmLabel: 'أوقف الحساب',
+        title: t('إيقاف حساب {name}', { name: u.value.name }),
+        message: t('يخرج من اللوحة فوراً على كل أجهزته، ولا يدخل حتى يُعاد تفعيله. لا يُحذف شيء مما سجّله.'),
+        confirmLabel: t('أوقف الحساب'),
         danger: true,
       }
     : {
-        title: `إعادة تفعيل ${u.value.name}`,
-        message: 'يعود للدخول بصلاحيات دوره نفسها.',
-        confirmLabel: 'أعِد التفعيل',
+        title: t('إعادة تفعيل {name}', { name: u.value.name }),
+        message: t('يعود للدخول بصلاحيات دوره نفسها.'),
+        confirmLabel: t('أعِد التفعيل'),
       })
   if (!ok) return
 
   busy.value = true
   try {
     await admin.users.update(u.value.id, { status })
-    ui.success(suspending ? 'أُوقف الحساب وأُنهيت جلساته.' : 'أُعيد تفعيل الحساب.')
+    ui.success(suspending ? t('أُوقف الحساب وأُنهيت جلساته.') : t('أُعيد تفعيل الحساب.'))
     emit('changed')
     await load(u.value.id)
   } catch (e) {
@@ -145,10 +146,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
           <div v-if="u" class="flex flex-wrap items-center gap-2 mt-1.5">
             <span class="badge bg-clay-50 text-clay-700">{{ ROLE[role] ?? role }}</span>
             <StatusBadge :label="u.status_label" :value="u.status" />
-            <span v-if="u.is_self" class="text-xs text-sand-500">حسابك</span>
+            <span v-if="u.is_self" class="text-xs text-sand-500">{{ t('حسابك') }}</span>
           </div>
         </div>
-        <button class="btn btn-ghost !p-2" type="button" aria-label="إغلاق" @click="emit('close')">
+        <button class="btn btn-ghost !p-2" type="button" :aria-label="t('إغلاق')" @click="emit('close')">
           <BaseIcon name="close" :size="18" />
         </button>
       </header>
@@ -160,77 +161,77 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
       <div v-else-if="u" class="flex-1 overflow-y-auto">
         <!-- الدعوة: ما ينتظره الحساب قبل أي شيء -->
         <div v-if="u.status === 'pending'" class="mx-5 mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm">
-          <p class="font-medium text-amber-900">لم يفعّل حسابه بعد</p>
+          <p class="font-medium text-amber-900">{{ t('لم يفعّل حسابه بعد') }}</p>
           <p class="text-xs text-amber-800 mt-0.5">
-            أُرسل له رابط تعيين كلمة المرور
+            {{ t('أُرسل له رابط تعيين كلمة المرور') }}
             <template v-if="u.invited_at"><span :title="dateTime(u.invited_at)">{{ relative(u.invited_at) }}</span></template>.
-            يتفعّل الحساب حين يضبطها.
+            {{ t('يتفعّل الحساب حين يضبطها.') }}
           </p>
           <button class="btn btn-outline !py-1.5 text-sm mt-2.5" type="button" :disabled="busy" @click="resendInvite">
-            <BaseIcon name="mail" :size="14" /> إعادة إرسال الدعوة
+            <BaseIcon name="mail" :size="14" /> {{ t('إعادة إرسال الدعوة') }}
           </button>
         </div>
 
         <div class="flex flex-wrap gap-2 px-5 pt-4">
           <button class="btn btn-outline !py-1.5 text-sm" type="button" :disabled="busy" @click="emit('edit', u)">
-            <BaseIcon name="edit" :size="14" /> تعديل البيانات أو الدور
+            <BaseIcon name="edit" :size="14" /> {{ t('تعديل البيانات أو الدور') }}
           </button>
           <RouterLink :to="{ path: '/activity', query: { causer_id: u.id } }" class="btn btn-ghost !py-1.5 text-sm">
-            <BaseIcon name="history" :size="14" /> كل نشاطه في السجل
+            <BaseIcon name="history" :size="14" /> {{ t('كل نشاطه في السجل') }}
           </RouterLink>
         </div>
 
         <dl class="grid grid-cols-2 gap-x-5 gap-y-4 px-5 py-4 text-sm">
           <div>
-            <dt class="text-xs text-sand-500 mb-0.5">نطاق العمل</dt>
+            <dt class="text-xs text-sand-500 mb-0.5">{{ t('نطاق العمل') }}</dt>
             <dd>
               <template v-if="role === 'field_supervisor'">
-                <span v-if="u.staff_profile?.assigned_country_name">{{ u.staff_profile.assigned_country_name }} وحدها</span>
-                <span v-else class="text-rose-700">بلا بلد، لا يرى شيئاً</span>
+                <span v-if="u.staff_profile?.assigned_country_name">{{ t('{country} وحدها', { country: u.staff_profile.assigned_country_name }) }}</span>
+                <span v-else class="text-rose-700">{{ t('بلا بلد، لا يرى شيئاً') }}</span>
               </template>
-              <template v-else>كل الدول</template>
+              <template v-else>{{ t('كل الدول') }}</template>
             </dd>
           </div>
           <div>
-            <dt class="text-xs text-sand-500 mb-0.5">آخر دخول</dt>
-            <dd :title="u.last_login_at ? dateTime(u.last_login_at) : ''">{{ u.last_login_at ? relative(u.last_login_at) : 'لم يدخل بعد' }}</dd>
+            <dt class="text-xs text-sand-500 mb-0.5">{{ t('آخر دخول') }}</dt>
+            <dd :title="u.last_login_at ? dateTime(u.last_login_at) : ''">{{ u.last_login_at ? relative(u.last_login_at) : t('لم يدخل بعد') }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-sand-500 mb-0.5">المسمّى</dt>
+            <dt class="text-xs text-sand-500 mb-0.5">{{ t('المسمّى') }}</dt>
             <dd>{{ u.staff_profile?.title || EMPTY }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-sand-500 mb-0.5">الرقم الوظيفي</dt>
+            <dt class="text-xs text-sand-500 mb-0.5">{{ t('الرقم الوظيفي') }}</dt>
             <dd class="num">{{ u.staff_profile?.employee_code ?? EMPTY }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-sand-500 mb-0.5">الهاتف</dt>
+            <dt class="text-xs text-sand-500 mb-0.5">{{ t('الهاتف') }}</dt>
             <dd><span class="num" dir="ltr">{{ u.phone || EMPTY }}</span></dd>
           </div>
           <div>
-            <dt class="text-xs text-sand-500 mb-0.5">في الفريق منذ</dt>
+            <dt class="text-xs text-sand-500 mb-0.5">{{ t('في الفريق منذ') }}</dt>
             <dd>{{ date(u.hired_at ?? u.created_at) }}</dd>
           </div>
         </dl>
 
         <!-- حمل العمل: أرقام قليلة تقول إن كان الحساب يُستعمل -->
         <p class="mx-5 mb-4 text-xs text-sand-600 leading-relaxed">
-          <span class="num font-semibold text-sand-900">{{ num(u.stats.actions_30d) }}</span> إجراء في السجل خلال 30 يوماً
-          <template v-if="u.stats.last_action_at">، آخرها {{ relative(u.stats.last_action_at) }}</template>
+          <span class="num font-semibold text-sand-900">{{ num(u.stats.actions_30d) }}</span> {{ t('إجراء في السجل خلال 30 يوماً') }}
+          <template v-if="u.stats.last_action_at">{{ t('، آخرها {when}', { when: relative(u.stats.last_action_at) }) }}</template>
           <template v-if="role === 'field_supervisor'">
-            · <span class="num font-semibold text-sand-900">{{ num(u.stats.orphans_in_country) }}</span> طفلاً في بلده
-            · <span class="num font-semibold text-sand-900">{{ num(u.stats.visits_90d) }}</span> زيارة في 90 يوماً
-            <template v-if="u.stats.reports_open">· <span class="num font-semibold text-amber-800">{{ num(u.stats.reports_open) }}</span> تقرير مسوّدة</template>
+            · <span class="num font-semibold text-sand-900">{{ num(u.stats.orphans_in_country) }}</span> {{ t('طفلاً في بلده') }}
+            · <span class="num font-semibold text-sand-900">{{ num(u.stats.visits_90d) }}</span> {{ t('زيارة في 90 يوماً') }}
+            <template v-if="u.stats.reports_open">· <span class="num font-semibold text-amber-800">{{ num(u.stats.reports_open) }}</span> {{ t('تقرير مسوّدة') }}</template>
           </template>
         </p>
 
         <!-- ما يقدر عليه -->
         <section class="border-t border-sand-100 px-5 py-4">
-          <h3 class="text-sm font-semibold mb-3">ما يقدر عليه بدوره</h3>
+          <h3 class="text-sm font-semibold mb-3">{{ t('ما يقدر عليه بدوره') }}</h3>
           <!-- كل شيء: جملة لا ثلاثون شارة -->
           <p v-if="allGranted" class="text-sm text-sand-700 leading-relaxed">
-            كل شيء في اللوحة، ومنه ما لا يملكه غيره:
-            <span class="font-medium text-sand-900">إدارة المستخدمين، وتعديل الإعدادات، واعتماد الصرف والتقارير.</span>
+            {{ t('كل شيء في اللوحة، ومنه ما لا يملكه غيره:') }}
+            <span class="font-medium text-sand-900">{{ t('إدارة المستخدمين، وتعديل الإعدادات، واعتماد الصرف والتقارير.') }}</span>
           </p>
           <div v-else class="space-y-3">
             <div v-for="g in groups" :key="g.key">
@@ -240,17 +241,17 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
                   <BaseIcon name="check" :size="12" /> {{ i.label }}
                 </li>
               </ul>
-              <p v-else class="text-xs text-sand-400">لا شيء من هذا القسم.</p>
+              <p v-else class="text-xs text-sand-400">{{ t('لا شيء من هذا القسم.') }}</p>
             </div>
           </div>
           <p v-if="role === 'field_supervisor'" class="text-xs text-sand-500 mt-3">
-            والنظام نفسه يحصره في بلده: لا يرى طفلاً من بلدٍ آخر ولو فتح رابطه مباشرة.
+            {{ t('والنظام نفسه يحصره في بلده: لا يرى طفلاً من بلدٍ آخر ولو فتح رابطه مباشرة.') }}
           </p>
         </section>
 
         <!-- آخر ما فعل -->
         <section class="border-t border-sand-100 px-5 py-4">
-          <h3 class="text-sm font-semibold mb-3">آخر ما فعل</h3>
+          <h3 class="text-sm font-semibold mb-3">{{ t('آخر ما فعل') }}</h3>
           <ol v-if="recent?.length" class="space-y-2.5">
             <li v-for="a in recent" :key="a.id" class="flex items-baseline gap-3 text-sm">
               <span class="size-1.5 rounded-full bg-sand-300 shrink-0 translate-y-[-2px]" />
@@ -262,26 +263,26 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
               <span class="text-xs text-sand-500 shrink-0" :title="dateTime(a.created_at)">{{ relative(a.created_at) }}</span>
             </li>
           </ol>
-          <p v-else-if="recent" class="text-sm text-sand-500">لا شيء مسجّل باسمه بعد.</p>
-          <p v-else class="text-sm text-sand-500">تعذّر تحميل نشاطه.</p>
+          <p v-else-if="recent" class="text-sm text-sand-500">{{ t('لا شيء مسجّل باسمه بعد.') }}</p>
+          <p v-else class="text-sm text-sand-500">{{ t('تعذّر تحميل نشاطه.') }}</p>
         </section>
 
         <!-- الإيقاف: بعيداً عن الإجراءات اليومية -->
         <section v-if="!u.is_self && u.status !== 'pending'" class="mx-5 my-5 rounded-xl border p-4" :class="u.status === 'suspended' ? 'border-sand-200' : 'border-rose-200'">
           <template v-if="u.status === 'suspended'">
-            <h3 class="text-sm font-semibold">الحساب موقوف</h3>
-            <p class="text-xs text-sand-600 mt-1 mb-3">لا يدخل اللوحة. ما سجّله قبل الإيقاف باقٍ كما هو.</p>
-            <button class="btn btn-primary !py-1.5 text-sm" type="button" :disabled="busy" @click="setStatus('active')">أعِد التفعيل</button>
+            <h3 class="text-sm font-semibold">{{ t('الحساب موقوف') }}</h3>
+            <p class="text-xs text-sand-600 mt-1 mb-3">{{ t('لا يدخل اللوحة. ما سجّله قبل الإيقاف باقٍ كما هو.') }}</p>
+            <button class="btn btn-primary !py-1.5 text-sm" type="button" :disabled="busy" @click="setStatus('active')">{{ t('أعِد التفعيل') }}</button>
           </template>
           <template v-else>
-            <h3 class="text-sm font-semibold text-rose-800">إيقاف الحساب</h3>
-            <p class="text-xs text-sand-600 mt-1 mb-3">لموظفٍ غادر أو حسابٍ يُشكّ فيه: يخرج فوراً من كل أجهزته. لا يُحذف شيء.</p>
+            <h3 class="text-sm font-semibold text-rose-800">{{ t('إيقاف الحساب') }}</h3>
+            <p class="text-xs text-sand-600 mt-1 mb-3">{{ t('لموظفٍ غادر أو حسابٍ يُشكّ فيه: يخرج فوراً من كل أجهزته. لا يُحذف شيء.') }}</p>
             <button class="btn btn-outline !py-1.5 text-sm text-rose-700 border-rose-200 hover:!border-rose-400" type="button" :disabled="busy" @click="setStatus('suspended')">
-              أوقف الحساب
+              {{ t('أوقف الحساب') }}
             </button>
           </template>
         </section>
-        <p v-else-if="u.is_self" class="mx-5 my-5 text-xs text-sand-500">لا توقف حسابك ولا تغيّر دورك بنفسك: يفعلها مدير آخر، فلا يُقفل الباب على اللوحة.</p>
+        <p v-else-if="u.is_self" class="mx-5 my-5 text-xs text-sand-500">{{ t('لا توقف حسابك ولا تغيّر دورك بنفسك: يفعلها مدير آخر، فلا يُقفل الباب على اللوحة.') }}</p>
       </div>
     </section>
   </Teleport>

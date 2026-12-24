@@ -122,6 +122,8 @@
    * بعيداً عن الاسم الذي يخصّه حين تتّسع الخلية.
    */
   .num.block { text-align: right; }
+  /* وبالإنجليزية بداية السطر يسار */
+  [dir='ltr'] .num.block { text-align: left; }
 
   :focus-visible {
     outline: 2px solid var(--color-clay-600);

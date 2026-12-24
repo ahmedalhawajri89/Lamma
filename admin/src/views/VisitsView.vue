@@ -13,6 +13,7 @@ import BaseIcon from '@/components/BaseIcon.vue'
 import VisitFormModal from '@/components/VisitFormModal.vue'
 import VisitsPlan from '@/components/visits/VisitsPlan.vue'
 import VisitsLog from '@/components/visits/VisitsLog.vue'
+import { t } from '@/i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,7 +38,7 @@ function record(orphan = null) {
  */
 onMounted(() => {
   if (!route.query.record) return
-  record({ id: Number(route.query.record), name: route.query.name ?? 'طفل', reference_code: route.query.ref ?? `رقم ${route.query.record}` })
+  record({ id: Number(route.query.record), name: route.query.name ?? t('طفل'), reference_code: route.query.ref ?? t('رقم {n}', { n: route.query.record }) })
   const { record: _, name: __, ref: ___, ...rest } = route.query
   router.replace({ query: rest })
 })
@@ -53,30 +54,30 @@ function onSaved() {
   <div>
     <header class="flex flex-wrap items-end justify-between gap-3 mb-5">
       <div>
-        <h1 class="text-2xl font-bold text-sand-900">الزيارات الميدانية</h1>
+        <h1 class="text-2xl font-bold text-sand-900">{{ t('الزيارات الميدانية') }}</h1>
         <p class="text-sm text-sand-500 mt-0.5">
-          {{ isLog ? 'ما رُصد في الزيارات السابقة.' : 'من يحتاج زيارة، ومتى.' }}
+          {{ isLog ? t('ما رُصد في الزيارات السابقة.') : t('من يحتاج زيارة، ومتى.') }}
         </p>
       </div>
 
       <div class="flex items-center gap-2">
         <!-- العرضان: رابطان حقيقيان، فيُفتح كلٌّ في تبويب ويُرسل رابطه -->
-        <nav class="inline-flex rounded-xl bg-sand-100 p-1 text-sm" aria-label="عرض الزيارات">
+        <nav class="inline-flex rounded-xl bg-sand-100 p-1 text-sm" :aria-label="t('عرض الزيارات')">
           <RouterLink
             :to="{ name: 'visits' }" class="px-3.5 py-1.5 rounded-lg transition-colors"
             :class="!isLog ? 'bg-sand-0 shadow-sm text-sand-900 font-medium' : 'text-sand-600 hover:text-sand-900'"
             :aria-current="!isLog ? 'page' : undefined"
-          >الخطة</RouterLink>
+          >{{ t('الخطة') }}</RouterLink>
           <RouterLink
             :to="{ name: 'visits', params: { view: 'log' } }" class="px-3.5 py-1.5 rounded-lg transition-colors"
             :class="isLog ? 'bg-sand-0 shadow-sm text-sand-900 font-medium' : 'text-sand-600 hover:text-sand-900'"
             :aria-current="isLog ? 'page' : undefined"
-          >السجل</RouterLink>
+          >{{ pick('السجل', 'Log') }}</RouterLink>
         </nav>
 
         <button v-if="auth.can('visits.record')" class="btn btn-primary" type="button" @click="record()">
           <BaseIcon name="plus" :size="16" />
-          تسجيل زيارة
+          {{ t('تسجيل زيارة') }}
         </button>
       </div>
     </header>

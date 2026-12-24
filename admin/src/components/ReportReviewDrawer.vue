@@ -18,6 +18,7 @@ import { useQueueStore } from '@/stores/queue'
 import { date, dateTime } from '@/utils/format'
 import BaseIcon from './BaseIcon.vue'
 import StatusBadge from './StatusBadge.vue'
+import { t } from '@/i18n'
 
 const props = defineProps({
   /** التقرير المفتوح، و`null` يغلق الدرج */
@@ -40,17 +41,17 @@ const panel = ref(null)
 let opener = null
 
 const NOTES = [
-  { key: 'academic_note', label: 'التعليم' },
-  { key: 'health_note', label: 'الصحة' },
-  { key: 'psychosocial_note', label: 'الحالة النفسية والاجتماعية' },
+  { key: 'academic_note', label: t('التعليم') },
+  { key: 'health_note', label: t('الصحة') },
+  { key: 'psychosocial_note', label: t('الحالة النفسية والاجتماعية') },
 ]
 
 const SPENDING = {
-  living: 'المعيشة',
-  education: 'التعليم',
-  health: 'الصحة',
-  psychosocial: 'الدعم النفسي',
-  overhead: 'التشغيل',
+  living: t('المعيشة'),
+  education: t('التعليم'),
+  health: t('الصحة'),
+  psychosocial: t('الدعم النفسي'),
+  overhead: t('التشغيل'),
 }
 
 const open = computed(() => props.reportId !== null && props.reportId !== undefined)
@@ -132,21 +133,21 @@ async function run(fn, message, advance = false) {
   }
 }
 
-const approve = () => run(() => admin.reports.approve(report.value.id), 'اعتُمد التقرير.', true)
-const publish = () => run(() => admin.reports.publish(report.value.id), 'نُشر التقرير للكفلاء.', true)
-const submit = () => run(() => admin.reports.submit(report.value.id), 'أُرسل التقرير للمراجعة.')
+const approve = () => run(() => admin.reports.approve(report.value.id), t('اعتُمد التقرير.'), true)
+const publish = () => run(() => admin.reports.publish(report.value.id), t('نُشر التقرير للكفلاء.'), true)
+const submit = () => run(() => admin.reports.submit(report.value.id), t('أُرسل التقرير للمراجعة.'))
 
 async function sendBack() {
   const r = await confirmDialog({
-    title: 'إرجاع التقرير للتعديل',
-    message: `يعود إلى ${report.value.supervisor ?? 'كاتبه'} مسوّدةً مع ملاحظتك، فيعدّله ثم يرسله من جديد.`,
+    title: t('إرجاع التقرير للتعديل'),
+    message: t('يعود إلى {name} مسوّدةً مع ملاحظتك، فيعدّله ثم يرسله من جديد.', { name: report.value.supervisor ?? t('كاتبه') }),
     reason: 'required',
-    reasonLabel: 'ما الذي يحتاج إلى تعديل؟',
-    confirmLabel: 'إرجاع',
+    reasonLabel: t('ما الذي يحتاج إلى تعديل؟'),
+    confirmLabel: t('إرجاع'),
   })
   if (!r) return
 
-  await run(() => admin.reports.sendBack(report.value.id, r.reason), 'أُرجع التقرير.', true)
+  await run(() => admin.reports.sendBack(report.value.id, r.reason), t('أُرجع التقرير.'), true)
 }
 
 function close() {
@@ -209,10 +210,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
           <div class="flex-1 min-w-0">
             <p class="text-xs text-sand-500">
               <span v-if="report">{{ report.period_label }}</span>
-              <span v-else>جارٍ التحميل…</span>
+              <span v-else>{{ t('جارٍ التحميل…') }}</span>
             </p>
             <h2 id="review-title" class="font-semibold text-sand-900 leading-snug mt-0.5">
-              {{ report?.title ?? 'تقرير' }}
+              {{ report?.title ?? t('تقرير') }}
             </h2>
             <p v-if="report" class="text-sm text-sand-600 mt-1">
               <RouterLink :to="`/orphans/${report.orphan?.id}`" class="text-clay-700 hover:underline">
@@ -223,7 +224,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
             </p>
           </div>
 
-          <button class="btn btn-ghost -m-1.5 p-1.5" type="button" aria-label="إغلاق" @click="close">
+          <button class="btn btn-ghost -m-1.5 p-1.5" type="button" :aria-label="t('إغلاق')" @click="close">
             <BaseIcon name="close" :size="18" />
           </button>
         </header>
@@ -236,15 +237,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
           <!-- سطر الحقائق -->
           <dl class="review__facts grid grid-cols-3 border-b border-sand-200 text-sm">
             <div class="p-4">
-              <dt class="text-xs text-sand-500">الحالة</dt>
+              <dt class="text-xs text-sand-500">{{ t('الحالة') }}</dt>
               <dd class="mt-1"><StatusBadge :label="report.status_label" :value="report.status" /></dd>
             </div>
             <div class="p-4 border-s border-sand-200">
-              <dt class="text-xs text-sand-500">كتبه</dt>
-              <dd class="mt-1 font-medium text-sand-900 truncate">{{ report.supervisor ?? 'غير محدد' }}</dd>
+              <dt class="text-xs text-sand-500">{{ t('كتبه') }}</dt>
+              <dd class="mt-1 font-medium text-sand-900 truncate">{{ report.supervisor ?? t('غير محدد') }}</dd>
             </div>
             <div class="p-4 border-s border-sand-200">
-              <dt class="text-xs text-sand-500">الزيارة</dt>
+              <dt class="text-xs text-sand-500">{{ t('الزيارة') }}</dt>
               <dd class="mt-1 font-medium text-sand-900">{{ date(report.visit_date) }}</dd>
             </div>
           </dl>
@@ -257,26 +258,26 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
               role="note"
             >
               <p class="text-xs font-semibold text-amber-800">
-                {{ report.returned_at ? 'أُرجع للتعديل' : 'ملاحظة المراجعة السابقة' }}
+                {{ report.returned_at ? t('أُرجع للتعديل') : t('ملاحظة المراجعة السابقة') }}
                 <span v-if="report.returned_at" class="font-normal text-amber-700"> · {{ dateTime(report.returned_at) }}</span>
               </p>
               <p class="text-sm text-sand-800 mt-1 leading-relaxed whitespace-pre-line">{{ report.review_note }}</p>
             </div>
 
             <section>
-              <h3 class="review__h">الملخص</h3>
+              <h3 class="review__h">{{ t('الملخص') }}</h3>
               <p v-if="report.summary" class="text-sand-800 leading-loose whitespace-pre-line">{{ report.summary }}</p>
-              <p v-else class="review__missing">لم يُكتب ملخص.</p>
+              <p v-else class="review__missing">{{ t('لم يُكتب ملخص.') }}</p>
             </section>
 
             <section v-for="n in NOTES" :key="n.key">
               <h3 class="review__h">{{ n.label }}</h3>
               <p v-if="report[n.key]" class="text-sand-800 leading-loose whitespace-pre-line">{{ report[n.key] }}</p>
-              <p v-else class="review__missing">لا ملاحظة.</p>
+              <p v-else class="review__missing">{{ t('لا ملاحظة.') }}</p>
             </section>
 
             <section v-if="report.media?.length">
-              <h3 class="review__h">الصور المرفقة</h3>
+              <h3 class="review__h">{{ t('الصور المرفقة') }}</h3>
               <ul class="grid grid-cols-3 gap-2">
                 <li v-for="m in report.media" :key="m.id">
                   <a :href="m.url" target="_blank" rel="noopener" class="block">
@@ -288,7 +289,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
             <!-- الصرف: يُلتقط عند الاعتماد، فلا يظهر قبله -->
             <section>
-              <h3 class="review__h">توزيع صرف الربع</h3>
+              <h3 class="review__h">{{ t('توزيع صرف الربع') }}</h3>
               <ul v-if="spending.length" class="space-y-2">
                 <li v-for="s in spending" :key="s.key" class="flex items-center gap-3 text-sm">
                   <span class="w-28 shrink-0 text-sand-700">{{ s.label }}</span>
@@ -298,7 +299,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
                   <span class="w-10 text-end num text-sand-900">{{ s.value }}%</span>
                 </li>
               </ul>
-              <p v-else class="review__missing">يُلتقط من سجلّ الصرف لحظة الاعتماد.</p>
+              <p v-else class="review__missing">{{ t('يُلتقط من سجلّ الصرف لحظة الاعتماد.') }}</p>
             </section>
           </div>
         </div>
@@ -308,42 +309,42 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
           <template v-if="actions.review">
             <button class="btn btn-primary" type="button" :disabled="busy" @click="approve">
               <BaseIcon name="check" :size="16" />
-              اعتماد
+              {{ t('اعتماد') }}
             </button>
             <button class="btn btn-outline" type="button" :disabled="busy" @click="sendBack">
               <BaseIcon name="undo" :size="16" />
-              إرجاع للتعديل
+              {{ t('إرجاع للتعديل') }}
             </button>
           </template>
 
           <button v-else-if="actions.publish" class="btn btn-primary" type="button" :disabled="busy" @click="publish">
             <BaseIcon name="external" :size="16" />
-            نشر للكافل
+            {{ t('نشر للكافل') }}
           </button>
 
           <template v-else-if="actions.submit">
             <button class="btn btn-primary" type="button" :disabled="busy" @click="submit">
-              إرسال للمراجعة
+              {{ t('إرسال للمراجعة') }}
             </button>
             <button class="btn btn-outline" type="button" :disabled="busy" @click="emit('edit', report)">
               <BaseIcon name="edit" :size="16" />
-              تعديل
+              {{ t('تعديل') }}
             </button>
           </template>
 
           <p v-else-if="ownSubmitted" class="text-sm text-sand-500">
-            كتبتَ هذا التقرير، فيعتمده غيرك.
+            {{ t('كتبتَ هذا التقرير، فيعتمده غيرك.') }}
           </p>
           <p v-else-if="report.status === 'published'" class="text-sm text-sand-500">
-            منشور<span v-if="report.published_at"> منذ {{ date(report.published_at) }}</span>، ويراه الكافل في لوحته.
+            {{ report.published_at ? t('منشور منذ {date}، ويراه الكافل في لوحته.', { date: date(report.published_at) }) : t('منشور، ويراه الكافل في لوحته.') }}
           </p>
 
           <button
             v-if="nextId" class="btn btn-ghost ms-auto" type="button" :disabled="busy"
             @click="emit('open', nextId)"
           >
-            التالي
-            <BaseIcon name="chevron" :size="16" class="rotate-180" />
+            {{ t('التالي') }}
+            <BaseIcon name="chevron" :size="16" class="rtl:rotate-180" />
           </button>
         </footer>
       </aside>
@@ -373,6 +374,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .review-slide-enter-from,
 .review-slide-leave-to {
   transform: translateX(-100%);
+}
+
+/* بالإنجليزية الدرج على اليمين، فينزلق منه */
+[dir='ltr'] .review-slide-enter-from,
+[dir='ltr'] .review-slide-leave-to {
+  transform: translateX(100%);
 }
 
 .review-fade-enter-active,

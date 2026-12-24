@@ -49,11 +49,11 @@ const tone = (t) => TONE[t] ?? TONE.neutral
     <header class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 border-b border-sand-100 bg-sand-25">
       <span class="size-2 rounded-full bg-[#D5A85C]" aria-hidden="true" />
       <h2 id="sinceTitle" class="font-semibold text-sm">
-        {{ data.first_visit ? 'خلال الأسبوع الماضي' : 'منذ آخر دخول لك' }}
+        {{ data.first_visit ? t('خلال الأسبوع الماضي') : t('منذ آخر دخول لك') }}
       </h2>
       <span v-if="!data.first_visit" class="text-xs text-sand-500" :title="dateTime(data.since)">{{ relative(data.since) }}</span>
       <button type="button" class="ms-auto text-xs text-sand-600 hover:text-sand-900 inline-flex items-center gap-1" @click="dismiss">
-        <BaseIcon name="check" :size="13" /> تم، اطّلعت
+        <BaseIcon name="check" :size="13" /> {{ t('تم، اطّلعت') }}
       </button>
     </header>
 
@@ -70,13 +70,13 @@ const tone = (t) => TONE[t] ?? TONE.neutral
             <span v-if="i.hint" class="block text-xs text-sand-500 mt-0.5">{{ i.hint }}</span>
             <span v-for="(s, n) in i.samples" :key="n" class="block text-xs text-sand-600 mt-1 truncate" dir="auto">{{ s }}</span>
           </span>
-          <BaseIcon name="chevron" :size="15" class="shrink-0 self-center text-sand-300 group-hover:text-clay-600" style="transform: scaleX(-1)" />
+          <BaseIcon name="chevron" :size="15" class="shrink-0 self-center text-sand-300 group-hover:text-clay-600 rtl:-scale-x-100" />
         </RouterLink>
       </li>
     </ul>
 
     <p v-else class="px-5 py-4 text-sm text-sand-600 flex items-center gap-2">
-      <BaseIcon name="check" :size="16" class="text-olive-700" /> لم يجرِ شيء يستحق انتباهك منذ آخر دخول.
+      <BaseIcon name="check" :size="16" class="text-olive-700" /> {{ t('لم يجرِ شيء يستحق انتباهك منذ آخر دخول.') }}
     </p>
   </section>
 </template>

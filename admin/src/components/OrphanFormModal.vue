@@ -16,6 +16,7 @@ import FormModal from './FormModal.vue'
 import FormField from './FormField.vue'
 import SearchSelect from './SearchSelect.vue'
 import { searchFamilies, familyLabel } from '@/composables/lookups'
+import { t } from '@/i18n'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -160,82 +161,82 @@ async function save() {
 <template>
   <FormModal
     :open="open" wide
-    :title="editing ? 'تحرير الملف' : 'ملف يتيم جديد'"
+    :title="editing ? t('تحرير الملف') : t('ملف يتيم جديد')"
     :subtitle="editing
       ? orphan.reference_code
-      : 'يُنشأ الملف مسوّدةً، والنشر يمرّ بالتوثيق أولاً.'"
+      : t('يُنشأ الملف مسوّدةً، والنشر يمرّ بالتوثيق أولاً.')"
     :busy="form.submitting.value" :dirty="form.dirty.value"
     @close="emit('close')" @submit="save"
   >
     <div class="grid sm:grid-cols-2 gap-4">
       <FormField
-        v-model="form.values.first_name" label="الاسم الأول" required autofocus
+        v-model="form.values.first_name" :label="t('الاسم الأول')" required autofocus
         :error="form.errors.value.first_name" @update:model-value="form.touch('first_name')"
       />
       <FormField
-        v-model="form.values.last_name" label="اسم العائلة" required
+        v-model="form.values.last_name" :label="t('اسم العائلة')" required
         :error="form.errors.value.last_name" @update:model-value="form.touch('last_name')"
       />
 
       <FormField
-        v-model="form.values.gender" label="الجنس" required
-        :options="references.genders ?? []" placeholder="اختر"
+        v-model="form.values.gender" :label="t('الجنس')" required
+        :options="references.genders ?? []" :placeholder="t('اختر')"
         :error="form.errors.value.gender" @update:model-value="form.touch('gender')"
       />
       <FormField
-        v-model="form.values.date_of_birth" label="تاريخ الميلاد" type="date" required
+        v-model="form.values.date_of_birth" :label="t('تاريخ الميلاد')" type="date" required
         :min="dobRange.min" :max="dobRange.max"
-        hint="حتى 18 سنة، وعندها يتخرّج من البرنامج."
+        :hint="t('حتى 18 سنة، وعندها يتخرّج من البرنامج.')"
         :error="form.errors.value.date_of_birth" @update:model-value="form.touch('date_of_birth')"
       />
 
       <SearchSelect
-        v-model="form.values.family_id" label="الأسرة" required
+        v-model="form.values.family_id" :label="t('الأسرة')" required
         :search="searchFamilies" :initial-label="familyLabel(orphan?.family ?? presetFamily)"
-        placeholder="رمز الأسرة أو اسم الوصيّ…"
-        hint="لا يُنشأ يتيم بلا أسرة، فالوصيّ والعنوان يأتيان منها."
+        :placeholder="t('رمز الأسرة أو اسم الوصيّ…')"
+        :hint="t('لا يُنشأ يتيم بلا أسرة، فالوصيّ والعنوان يأتيان منها.')"
         :error="form.errors.value.family_id" @update:model-value="form.touch('family_id')"
       />
       <FormField
-        v-model="form.values.program_id" label="البرنامج" required
-        :options="programOptions" placeholder="اختر البرنامج"
+        v-model="form.values.program_id" :label="t('البرنامج')" required
+        :options="programOptions" :placeholder="t('اختر البرنامج')"
         :error="form.errors.value.program_id" @update:model-value="onProgramPicked"
       />
 
       <FormField
-        v-model="form.values.monthly_need" label="الحاجة الشهرية ($)" type="number" required
+        v-model="form.values.monthly_need" :label="t('الحاجة الشهرية ($)')" type="number" required
         :min="5" :max="1000" :step="1"
-        hint="يُقترح من سعر البرنامج، ويبقى قابلاً للتعديل."
+        :hint="t('يُقترح من سعر البرنامج، ويبقى قابلاً للتعديل.')"
         :error="form.errors.value.monthly_need" @update:model-value="form.touch('monthly_need')"
       />
       <FormField
-        v-model="form.values.grade_level" label="الصف الدراسي"
-        placeholder="الصف السادس"
+        v-model="form.values.grade_level" :label="t('الصف الدراسي')"
+        :placeholder="t('الصف السادس')"
         :error="form.errors.value.grade_level" @update:model-value="form.touch('grade_level')"
       />
     </div>
 
     <FormField
-      v-model="form.values.health_status" label="الحالة الصحية"
-      hint="ما يؤثر في الكفالة فقط. لا تفاصيل تشخيصية، فالبطاقة العامة لا تعرضها."
+      v-model="form.values.health_status" :label="t('الحالة الصحية')"
+      :hint="t('ما يؤثر في الكفالة فقط. لا تفاصيل تشخيصية، فالبطاقة العامة لا تعرضها.')"
       :error="form.errors.value.health_status" @update:model-value="form.touch('health_status')"
     />
 
     <FormField
-      v-model="form.values.dream" label="ماذا يريد أن يصير؟"
-      placeholder="طبيبة"
+      v-model="form.values.dream" :label="t('ماذا يريد أن يصير؟')"
+      :placeholder="t('طبيبة')"
       :error="form.errors.value.dream" @update:model-value="form.touch('dream')"
     />
 
     <FormField
-      v-model="form.values.story" label="القصة" type="textarea" :rows="5"
-      hint="بصيغة تحفظ كرامته: ما يحتاجه، لا ما يُبكي القارئ."
+      v-model="form.values.story" :label="t('القصة')" type="textarea" :rows="5"
+      :hint="t('بصيغة تحفظ كرامته: ما يحتاجه، لا ما يُبكي القارئ.')"
       :error="form.errors.value.story" @update:model-value="form.touch('story')"
     />
 
     <div>
       <label class="block text-sm font-medium mb-1.5" for="orphanPhoto">
-        {{ editing ? 'استبدال الصورة' : 'الصورة' }}
+        {{ editing ? t('استبدال الصورة') : t('الصورة') }}
       </label>
 
       <div class="flex items-center gap-3">
@@ -255,15 +256,14 @@ async function save() {
         ولا جوع ولا جسد مكشوف. والبطاقة بلا صورة أفضل من صورة تسيء لصاحبها.
       -->
       <p id="orphanPhotoHelp" class="text-xs text-sand-500 mt-1">
-        بموافقة الوصيّ المكتوبة. لا بكاء ولا جوع، والبطاقة بلا صورة أفضل من
-        صورة تسيء إلى صاحبها.
+        {{ t('بموافقة الوصيّ المكتوبة. لا بكاء ولا جوع، والبطاقة بلا صورة أفضل من صورة تسيء إلى صاحبها.') }}
       </p>
       <p v-if="form.errors.value.photo" class="text-xs text-rose-700 mt-1" role="alert">
         {{ form.errors.value.photo[0] }}
       </p>
     </div>
     <FormField
-      v-model="form.values.is_urgent" label="حالة عاجلة تُعرض في مقدمة الموقع"
+      v-model="form.values.is_urgent" :label="t('حالة عاجلة تُعرض في مقدمة الموقع')"
       type="checkbox"
       :error="form.errors.value.is_urgent" @update:model-value="form.touch('is_urgent')"
     />

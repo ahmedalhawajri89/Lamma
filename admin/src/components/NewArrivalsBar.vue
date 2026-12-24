@@ -61,10 +61,10 @@ function dismiss() { baseline.value = count.value }
       >
         <span class="size-2 rounded-full bg-[#D5A85C] me-1.5" aria-hidden="true" />
         <!-- بلا اسم معدود: «وصل 2 صرف» لا تستقيم عربيةً، والعدد في شارته -->
-        <span class="text-sm">وصل جديد إلى هذه القائمة</span>
+        <span class="text-sm">{{ t('وصل جديد إلى هذه القائمة') }}</span>
         <span class="num text-xs font-semibold rounded-full bg-white/15 px-2 py-0.5 ms-1.5">{{ fresh }}</span>
-        <button type="button" class="ms-2 rounded-full bg-white text-[#064e3b] text-sm font-semibold px-3 py-1 hover:bg-white/90" @click="show">اعرض</button>
-        <button type="button" class="rounded-full p-1.5 text-white/70 hover:text-white" aria-label="تجاهل" @click="dismiss">
+        <button type="button" class="ms-2 rounded-full bg-white text-[#064e3b] text-sm font-semibold px-3 py-1 hover:bg-white/90" @click="show">{{ t('اعرض') }}</button>
+        <button type="button" class="rounded-full p-1.5 text-white/70 hover:text-white" :aria-label="t('تجاهل')" @click="dismiss">
           <BaseIcon name="close" :size="14" />
         </button>
       </div>

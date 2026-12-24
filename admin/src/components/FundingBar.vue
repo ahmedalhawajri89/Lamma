@@ -19,7 +19,7 @@ const fills = {
     <div
       class="h-1.5 flex-1 rounded-full bg-sand-200 overflow-hidden"
       role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100"
-      :aria-label="`نسبة التمويل ${percent}%`"
+      :aria-label="t('نسبة التمويل {p}%', { p: percent })"
     >
       <div
         class="h-full rounded-full transition-[width] duration-500"
@@ -27,6 +27,6 @@ const fills = {
         :style="{ width: `${Math.min(100, percent)}%` }"
       />
     </div>
-    <span v-if="showLabel" class="num text-xs text-sand-600 w-9 text-left">{{ percent }}%</span>
+    <span v-if="showLabel" class="num text-xs text-sand-600 w-9 text-end">{{ percent }}%</span>
   </div>
 </template>

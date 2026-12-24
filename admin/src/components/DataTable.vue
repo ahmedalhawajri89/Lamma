@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { EMPTY } from '@/utils/format'
 import BaseIcon from './BaseIcon.vue'
+import { t } from '@/i18n'
 
 /**
  * جدول القوائم.
@@ -21,7 +22,7 @@ defineProps({
   /** رسالة الفشل من `useResource().error` */
   error: { type: String, default: null },
 
-  emptyText: { type: String, default: 'لا نتائج مطابقة.' },
+  emptyText: { type: String, default: t('لا نتائج مطابقة.') },
   rowKey: { type: String, default: 'id' },
 
   /**
@@ -59,9 +60,9 @@ onBeforeUnmount(() => query?.removeEventListener?.('change', onChange))
     <!-- ── الحالتان المشتركتان: الفشل والفراغ ── -->
     <div v-if="!loading && error" class="px-4 py-12 text-center" role="alert">
       <BaseIcon name="alert" :size="26" class="mx-auto text-rose-600 mb-2" />
-      <p class="font-medium text-sand-900">تعذّر تحميل البيانات</p>
+      <p class="font-medium text-sand-900">{{ t('تعذّر تحميل البيانات') }}</p>
       <p class="text-sm text-sand-500 mt-1">{{ error }}</p>
-      <button class="btn btn-outline mt-4" type="button" @click="emit('retry')">إعادة المحاولة</button>
+      <button class="btn btn-outline mt-4" type="button" @click="emit('retry')">{{ t('إعادة المحاولة') }}</button>
     </div>
 
     <template v-else>

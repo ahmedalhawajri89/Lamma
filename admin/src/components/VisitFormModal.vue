@@ -14,6 +14,7 @@ import FormModal from './FormModal.vue'
 import FormField from './FormField.vue'
 import SearchSelect from './SearchSelect.vue'
 import { searchOrphans } from '@/composables/lookups'
+import { t } from '@/i18n'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -59,9 +60,9 @@ const BLANK = {
 }
 
 const CARE = [
-  { value: true, label: 'نعم، كما في ملفه' },
-  { value: false, label: 'لا، تغيّر' },
-  { value: null, label: 'لم أتحقق' },
+  { value: true, label: t('نعم، كما في ملفه') },
+  { value: false, label: t('لا، تغيّر') },
+  { value: null, label: t('لم أتحقق') },
 ]
 
 const form = useForm(BLANK, ({ visited_at: visitedAt, ...rest }) =>
@@ -113,8 +114,8 @@ async function save() {
 
 <template>
   <FormModal
-    :open="open" wide title="تسجيل زيارة ميدانية"
-    subtitle="عليها يُبنى التقرير الربعي وإعادة التحقق السنوية."
+    :open="open" wide :title="t('تسجيل زيارة ميدانية')"
+    :subtitle="t('عليها يُبنى التقرير الربعي وإعادة التحقق السنوية.')"
     :busy="form.submitting.value" :dirty="form.dirty.value"
     @close="emit('close')" @submit="save"
   >
@@ -123,30 +124,30 @@ async function save() {
       «نشط» وحده فيغيب الطفل المكتمل تمويله، وهو أحوج للمتابعة لا أقل.
     -->
     <SearchSelect
-      v-model="form.values.orphan_id" label="الطفل" required :autofocus="!presetOrphan"
+      v-model="form.values.orphan_id" :label="t('الطفل')" required :autofocus="!presetOrphan"
       :search="(q) => searchOrphans(q, { visitable: 1 })" :initial-label="presetOrphan?.label ?? ''"
-      placeholder="اسم الطفل أو رمزه…"
+      :placeholder="t('اسم الطفل أو رمزه…')"
       :error="form.errors.value.orphan_id" @update:model-value="form.touch('orphan_id')"
     />
 
     <div class="grid sm:grid-cols-2 gap-4">
       <FormField
-        v-model="form.values.visited_at" label="وقت الزيارة" type="datetime-local" required
+        v-model="form.values.visited_at" :label="t('وقت الزيارة')" type="datetime-local" required
         :max="localNow()"
-        hint="لا تُسجَّل زيارة بتاريخ مستقبلي."
+        :hint="t('لا تُسجَّل زيارة بتاريخ مستقبلي.')"
         :error="form.errors.value.visited_at" @update:model-value="form.touch('visited_at')"
       />
       <FormField
-        v-model="form.values.next_visit_due" label="موعد الزيارة القادمة" type="date"
+        v-model="form.values.next_visit_due" :label="t('موعد الزيارة القادمة')" type="date"
         :min="tomorrow"
-        hint="منه تُحسب الزيارات المتأخرة في هذه الشاشة."
+        :hint="t('منه تُحسب الزيارات المتأخرة في هذه الشاشة.')"
         :error="form.errors.value.next_visit_due" @update:model-value="form.touch('next_visit_due')"
       />
     </div>
 
     <FormField
-      v-model="form.values.findings" label="الملاحظات" type="textarea" :rows="6" required
-      hint="ما رأيتَه وما سمعتَه. سطرٌ واحد لا يوثّق شيئاً."
+      v-model="form.values.findings" :label="t('الملاحظات')" type="textarea" :rows="6" required
+      :hint="t('ما رأيتَه وما سمعتَه. سطرٌ واحد لا يوثّق شيئاً.')"
       :error="form.errors.value.findings" @update:model-value="form.touch('findings')"
     />
 
@@ -157,7 +158,7 @@ async function save() {
       نفسياً؟» قابلاً للإجابة أصلاً.
     -->
     <fieldset>
-      <legend class="block text-sm font-medium mb-2">احتياجات لُوحظت</legend>
+      <legend class="block text-sm font-medium mb-2">{{ t('احتياجات لُوحظت') }}</legend>
       <div class="flex flex-wrap gap-2">
         <button
           v-for="need in NEEDS" :key="need"
@@ -168,7 +169,7 @@ async function save() {
           :aria-pressed="flags.includes(need)"
           @click="toggle(need)"
         >
-          {{ need }}
+          {{ t(need) }}
         </button>
       </div>
       <p v-if="form.errors.value.needs_flagged" class="text-xs text-rose-700 mt-1" role="alert">
@@ -177,7 +178,7 @@ async function save() {
     </fieldset>
 
     <fieldset class="pt-2">
-      <legend class="text-sm font-medium text-sand-800 mb-2">هل يعيش الطفل حيث يقول ملفه؟</legend>
+      <legend class="text-sm font-medium text-sand-800 mb-2">{{ t('هل يعيش الطفل حيث يقول ملفه؟') }}</legend>
       <div class="flex flex-wrap gap-2" role="radiogroup">
         <button
           v-for="c in CARE" :key="String(c.value)" type="button" role="radio" class="chip"
@@ -187,18 +188,18 @@ async function save() {
       </div>
       <p class="text-xs mt-1.5" :class="form.values.care_confirmed === false ? 'text-rose-700' : 'text-sand-500'">
         {{ form.values.care_confirmed === false
-          ? 'يسقط إقرار الرعاية، ولا يُعاد نشر الطفل حتى يُصحَّح ملف أسرته.'
-          : 'نعم يجدّد إقرار الرعاية اثني عشر شهراً، وهو شرط نشر الطفل.' }}
+          ? t('يسقط إقرار الرعاية، ولا يُعاد نشر الطفل حتى يُصحَّح ملف أسرته.')
+          : t('نعم يجدّد إقرار الرعاية اثني عشر شهراً، وهو شرط نشر الطفل.') }}
       </p>
     </fieldset>
 
     <template #actions="{ close }">
       <button class="btn btn-outline" type="button" :disabled="form.submitting.value" @click="close">
-        إلغاء
+        {{ t('إلغاء') }}
       </button>
       <button class="btn btn-primary" type="submit" :disabled="form.submitting.value">
         <BaseIcon v-if="form.submitting.value" name="loader" :size="15" class="animate-spin" />
-        {{ form.submitting.value ? 'جارٍ التسجيل…' : 'سجّل الزيارة' }}
+        {{ form.submitting.value ? t('جارٍ التسجيل…') : t('سجّل الزيارة') }}
       </button>
     </template>
   </FormModal>

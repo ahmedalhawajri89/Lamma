@@ -9,12 +9,14 @@
  * الحالات النادرة (`rare: true`) تظهر فقط حين يكون لها عدد، أو حين تكون
  * المختارة، فلا يزدحم الشريط بتبويبات فارغة.
  */
+import { t } from '@/i18n'
+
 const props = defineProps({
   options: { type: Array, required: true },       // [{ value, label, rare? }]
   counts: { type: Object, default: () => ({}) },  // { value: n }
   total: { type: Number, default: null },         // عدد «الكل»
-  allLabel: { type: String, default: 'الكل' },
-  label: { type: String, default: 'الحالة' },
+  allLabel: { type: String, default: t('الكل') },
+  label: { type: String, default: t('الحالة') },
 })
 
 const model = defineModel({ type: String, default: '' })

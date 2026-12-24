@@ -89,8 +89,8 @@ class ContactInboxController extends Controller
             'body' => ['required', 'string', 'min:10', 'max:5000'],
             'close' => ['sometimes', 'boolean'],
         ], [
-            'body.required' => 'اكتب الرد.',
-            'body.min' => 'الرد أقصر من أن يجيب. وضّحه أكثر.',
+            'body.required' => __('اكتب الرد.'),
+            'body.min' => __('الرد أقصر من أن يجيب. وضّحه أكثر.'),
         ]);
 
         $reply = DB::transaction(function () use ($contact, $validated, $request) {
@@ -113,7 +113,7 @@ class ContactInboxController extends Controller
             ->log('ردّ على رسالة تواصل');
 
         return response()->json([
-            'message' => ($validated['close'] ?? false) ? 'أُرسل الرد وأُغلقت الرسالة.' : 'أُرسل الرد إلى بريد المرسل.',
+            'message' => ($validated['close'] ?? false) ? __('أُرسل الرد وأُغلقت الرسالة.') : __('أُرسل الرد إلى بريد المرسل.'),
             'data' => $this->present($contact->fresh()->load('handler:id,name')->loadCount('replies')),
         ]);
     }

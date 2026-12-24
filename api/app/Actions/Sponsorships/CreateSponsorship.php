@@ -45,7 +45,7 @@ class CreateSponsorship
         ?string $currency = null,
     ): Sponsorship {
         if (! in_array($intervalMonths, self::INTERVALS, true)) {
-            throw ValidationException::withMessages(['interval_months' => 'دورة الدفع شهرية أو كل 3 أشهر أو سنوية.']);
+            throw ValidationException::withMessages(['interval_months' => __('دورة الدفع شهرية أو كل 3 أشهر أو سنوية.')]);
         }
 
         // عملة الكافل: مبلغه بها، ويُحسب ما يعادله بالأساس (App\Support\Fx)
@@ -64,7 +64,7 @@ class CreateSponsorship
             // الحالة بعد القفل: قد يُخفى الملف أو يتخرّج بين فتح الصفحة والضغط
             if (! $orphan->status->acceptsSponsorship()) {
                 throw ValidationException::withMessages([
-                    'orphan_reference' => 'هذا الملف لا يقبل كفالة جديدة حالياً.',
+                    'orphan_reference' => __('هذا الملف لا يقبل كفالة جديدة حالياً.'),
                 ]);
             }
 
@@ -72,15 +72,15 @@ class CreateSponsorship
             if ($mine !== null) {
                 throw ValidationException::withMessages([
                     'orphan_reference' => $mine->status === SponsorshipStatus::Pending
-                        ? 'لديك حجز قائم لهذا الطفل بانتظار الدفع. أكمل دفعته من لوحتك.'
-                        : 'أنت تكفل هذا الطفل بالفعل.',
+                        ? __('لديك حجز قائم لهذا الطفل بانتظار الدفع. أكمل دفعته من لوحتك.')
+                        : __('أنت تكفل هذا الطفل بالفعل.'),
                 ]);
             }
 
             $holds = $sponsor->sponsorships()->where('status', SponsorshipStatus::Pending)->count();
             if ($holds >= self::MAX_OPEN_HOLDS) {
                 throw ValidationException::withMessages([
-                    'orphan_reference' => 'لديك '.self::MAX_OPEN_HOLDS.' حجوزات بانتظار الدفع. أكمل دفعها أو ألغِها قبل حجز طفل آخر.',
+                    'orphan_reference' => __('لديك :count حجوزات بانتظار الدفع. أكمل دفعها أو ألغِها قبل حجز طفل آخر.', ['count' => self::MAX_OPEN_HOLDS]),
                 ]);
             }
 
@@ -91,7 +91,7 @@ class CreateSponsorship
 
             if ($remaining <= 0) {
                 throw ValidationException::withMessages([
-                    'orphan_reference' => 'اكتمل تمويل هذا الطفل. اختر حالة أخرى تنتظر كافلاً.',
+                    'orphan_reference' => __('اكتمل تمويل هذا الطفل. اختر حالة أخرى تنتظر كافلاً.'),
                 ]);
             }
 
@@ -121,14 +121,14 @@ class CreateSponsorship
             // مبلغٌ أكبر من المتبقي يُرفض بوضوح: كان يُخفَّض بصمت فيُخصم غير ما رآه الكافل
             if (! $foreign && $amount > $remaining) {
                 throw ValidationException::withMessages([
-                    'monthly_amount' => 'المتبقي من حاجة هذا الطفل '.number_format($remaining, 2).' '.$program->currency.' شهرياً. اختر مبلغاً لا يتجاوزه.',
+                    'monthly_amount' => __('المتبقي من حاجة هذا الطفل :amount شهرياً. اختر مبلغاً لا يتجاوزه.', ['amount' => number_format($remaining, 2).' '.$program->currency]),
                 ]);
             }
 
             // الحدّ الأدنى 5، إلا أن يكون هو كل ما تبقّى (فلا يبقى كسرٌ لا يكفله أحد)
             if (! $foreign && $amount < 5 && $amount < $remaining) {
                 throw ValidationException::withMessages([
-                    'monthly_amount' => 'أقل مبلغ للكفالة 5 '.$program->currency.' شهرياً.',
+                    'monthly_amount' => __('أقل مبلغ للكفالة :amount شهرياً.', ['amount' => '5 '.$program->currency]),
                 ]);
             }
 

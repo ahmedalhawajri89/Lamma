@@ -51,7 +51,7 @@ final class Fx
         $rate = self::rates()[$currency] ?? null;
 
         if ($rate === null || $rate <= 0) {
-            throw new InvalidArgumentException("لا سعر صرف للعملة {$currency}.");
+            throw new InvalidArgumentException(__('لا سعر صرف للعملة :currency.', ['currency' => $currency]));
         }
 
         return $rate;

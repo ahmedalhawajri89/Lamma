@@ -15,6 +15,7 @@ import BaseIcon from '@/components/BaseIcon.vue'
 import ReportFormModal from '@/components/ReportFormModal.vue'
 import ReportReviewDrawer from '@/components/ReportReviewDrawer.vue'
 import NewArrivalsBar from '@/components/NewArrivalsBar.vue'
+import { t, plural } from '@/i18n'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -25,10 +26,10 @@ const { items, meta, loading, filters, reset, load, error } = useResource(admin.
 
 /** مسار التقرير بترتيبه: يُكتب، يُرسَل، يُعتمد، يُنشر للكافل */
 const STATUSES = [
-  { value: 'draft', label: 'مسوّدة' },
-  { value: 'submitted', label: 'بانتظار المراجعة' },
-  { value: 'approved', label: 'معتمد' },
-  { value: 'published', label: 'منشور للكافل' },
+  { value: 'draft', label: t('مسوّدة') },
+  { value: 'submitted', label: t('بانتظار المراجعة') },
+  { value: 'approved', label: t('معتمد') },
+  { value: 'published', label: t('منشور للكافل') },
 ]
 
 /**
@@ -36,11 +37,11 @@ const STATUSES = [
  * عمود الفترة بجانبه. يُقرأ في الدرج حين يُفتح التقرير.
  */
 const columns = [
-  { key: 'orphan', label: 'الطفل' },
-  { key: 'period_label', label: 'الفترة' },
-  { key: 'supervisor', label: 'كتبه' },
-  { key: 'visit_date', label: 'الزيارة' },
-  { key: 'status', label: 'الحالة' },
+  { key: 'orphan', label: t('الطفل') },
+  { key: 'period_label', label: t('الفترة') },
+  { key: 'supervisor', label: t('كتبه') },
+  { key: 'visit_date', label: t('الزيارة') },
+  { key: 'status', label: t('الحالة') },
 ]
 
 const dirty = computed(() => ['q', 'status', 'supervisor_id', 'year', 'quarter', 'returned', 'queue'].some((k) => filters[k] !== DEFAULTS[k]))
@@ -56,7 +57,7 @@ const periods = computed(() => Array.from({ length: 8 }, (_, i) => {
   const index = currentYear * 4 + (currentQuarter - 1) - i
   const y = Math.floor(index / 4)
   const q = (index % 4) + 1
-  return { value: `${y}-${q}`, label: `الربع ${q} من ${y}` }
+  return { value: `${y}-${q}`, label: t('الربع {q} من {y}', { q, y }) }
 }))
 
 const period = computed({
@@ -77,11 +78,11 @@ const segments = computed(() => {
   const c = coverage.value
   if (!c?.orphans) return []
   return [
-    { key: 'published', label: 'منشور للكافل', n: c.published, color: 'bg-olive-600' },
-    { key: 'approved', label: 'معتمد', n: c.approved, color: 'bg-clay-500' },
-    { key: 'submitted', label: 'بانتظار المراجعة', n: c.submitted, color: 'bg-amber-400' },
-    { key: 'draft', label: 'مسوّدة', n: c.draft, color: 'bg-sand-400' },
-    { key: 'missing', label: 'لم يُكتب', n: c.missing, color: 'bg-rose-500' },
+    { key: 'published', label: t('منشور للكافل'), n: c.published, color: 'bg-olive-600' },
+    { key: 'approved', label: t('معتمد'), n: c.approved, color: 'bg-clay-500' },
+    { key: 'submitted', label: t('بانتظار المراجعة'), n: c.submitted, color: 'bg-amber-400' },
+    { key: 'draft', label: t('مسوّدة'), n: c.draft, color: 'bg-sand-400' },
+    { key: 'missing', label: t('لم يُكتب'), n: c.missing, color: 'bg-rose-500' },
   ].filter((s) => s.n > 0)
 })
 
@@ -96,10 +97,10 @@ function shiftQuarter(step) {
 const atCurrent = computed(() => coverage.value && coverage.value.year === currentYear && coverage.value.quarter === currentQuarter)
 
 const subtitle = computed(() => {
-  if (loading.value && !meta.value.total) return 'جارٍ التحميل…'
-  const parts = [`${num(meta.value.all_count ?? meta.value.total)} تقرير`]
+  if (loading.value && !meta.value.total) return t('جارٍ التحميل…')
+  const parts = [plural(meta.value.all_count ?? meta.value.total ?? 0, { ar: { one: '{n} تقرير', other: '{n} تقرير' }, en: { one: '1 report', other: '{n} reports' } })]
   const waiting = meta.value.status_counts?.submitted
-  if (waiting && auth.can('reports.approve')) parts.push(`${num(waiting)} بانتظار مراجعتك`)
+  if (waiting && auth.can('reports.approve')) parts.push(t('{n} بانتظار مراجعتك', { n: num(waiting) }))
   return parts.join(' · ')
 })
 
@@ -140,14 +141,14 @@ function onSaved() {
 <template>
   <div>
     <NewArrivalsBar @refresh="load" />
-    <PageHeader title="التقارير الربعية" :subtitle="subtitle">
+    <PageHeader :title="t('التقارير الربعية')" :subtitle="subtitle">
       <template #actions>
         <button
           v-if="auth.can('reports.create')" class="btn btn-primary" type="button"
           @click="editing = null; formOpen = true"
         >
           <BaseIcon name="plus" :size="16" />
-          تقرير جديد
+          {{ t('تقرير جديد') }}
         </button>
       </template>
     </PageHeader>
@@ -159,24 +160,24 @@ function onSaved() {
     <section v-if="coverage" class="card p-4 mb-4" aria-labelledby="coverageTitle">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div class="flex items-center gap-1">
-          <button class="btn btn-ghost !p-1.5" type="button" aria-label="الربع السابق" @click="shiftQuarter(-1)">
-            <BaseIcon name="chevron" :size="16" />
+          <button class="btn btn-ghost !p-1.5" type="button" :aria-label="t('الربع السابق')" @click="shiftQuarter(-1)">
+            <BaseIcon name="chevron" :size="16" class="ltr:-scale-x-100" />
           </button>
           <h2 id="coverageTitle" class="text-sm font-semibold">
-            تغطية الربع {{ coverage.quarter }} من {{ coverage.year }}
+            {{ t('تغطية الربع {q} من {y}', { q: coverage.quarter, y: coverage.year }) }}
           </h2>
-          <button class="btn btn-ghost !p-1.5" type="button" aria-label="الربع التالي" :disabled="atCurrent" @click="shiftQuarter(1)">
-            <BaseIcon name="chevron" :size="16" style="transform: scaleX(-1)" />
+          <button class="btn btn-ghost !p-1.5" type="button" :aria-label="t('الربع التالي')" :disabled="atCurrent" @click="shiftQuarter(1)">
+            <BaseIcon name="chevron" :size="16" class="rtl:-scale-x-100" />
           </button>
         </div>
         <p class="text-sm text-sand-600">
           <span class="num font-semibold text-sand-900">{{ num(coverage.published) }}</span>
-          من <span class="num">{{ num(coverage.orphans) }}</span> طفلاً نشطاً وصل تقريرهم
+          {{ t('من {n} طفلاً نشطاً وصل تقريرهم', { n: num(coverage.orphans) }) }}
         </p>
       </div>
 
       <div class="flex h-2.5 rounded-full overflow-hidden bg-sand-100" role="img"
-           :aria-label="segments.map((s) => `${s.label} ${s.n}`).join('، ')">
+           :aria-label="segments.map((s) => `${s.label} ${s.n}`).join(t('، '))">
         <span v-for="s in segments" :key="s.key" :class="s.color" :style="{ width: `${(s.n / coverage.orphans) * 100}%` }" />
       </div>
 
@@ -196,27 +197,27 @@ function onSaved() {
     <StatusTabs
       v-model="filters.status" :options="STATUSES"
       :counts="meta.status_counts ?? {}" :total="meta.all_count ?? null"
-      label="حالة التقرير"
+      :label="t('حالة التقرير')"
     />
 
-    <FilterBar v-model:search="filters.q" search-placeholder="ابحث باسم الطفل أو معرّفه…" :dirty="dirty" @reset="reset">
-      <select v-model="period" class="input !w-auto text-sm" aria-label="الفترة">
-        <option value="">كل الفترات</option>
+    <FilterBar v-model:search="filters.q" :search-placeholder="t('ابحث باسم الطفل أو معرّفه…')" :dirty="dirty" @reset="reset">
+      <select v-model="period" class="input !w-auto text-sm" :aria-label="t('الفترة')">
+        <option value="">{{ t('كل الفترات') }}</option>
         <option v-for="p in periods" :key="p.value" :value="p.value">{{ p.label }}</option>
       </select>
 
-      <select v-if="(meta.supervisors ?? []).length > 1" v-model="filters.supervisor_id" class="input !w-auto text-sm" aria-label="كاتب التقرير">
-        <option value="">كل المشرفين</option>
+      <select v-if="(meta.supervisors ?? []).length > 1" v-model="filters.supervisor_id" class="input !w-auto text-sm" :aria-label="t('كاتب التقرير')">
+        <option value="">{{ t('كل المشرفين') }}</option>
         <option v-for="s in meta.supervisors" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
       </select>
 
       <button type="button" class="chip" :aria-pressed="filters.returned" @click="filters.returned = !filters.returned">
-        <BaseIcon name="undo" :size="14" /> أُرجع للتعديل
+        <BaseIcon name="undo" :size="14" /> {{ t('أُرجع للتعديل') }}
       </button>
     </FilterBar>
 
     <DataTable :error="error" @retry="load" :columns="columns" :rows="items" :loading="loading"
-      :empty-text="dirty ? 'لا تقارير تطابق هذه الفلاتر.' : 'لا تقارير بعد.'"
+      :empty-text="dirty ? t('لا تقارير تطابق هذه الفلاتر.') : t('لا تقارير بعد.')"
       clickable @row-click="openReview($event.id)"
     >
       <template #orphan="{ row }">
@@ -237,18 +238,18 @@ function onSaved() {
       <template #status="{ row }">
         <span class="flex flex-wrap items-center gap-1.5">
           <StatusBadge :label="row.status_label" :value="row.status" />
-          <span v-if="row.returned_at && row.status === 'draft'" class="badge bg-amber-50 text-amber-800">أُرجع للتعديل</span>
+          <span v-if="row.returned_at && row.status === 'draft'" class="badge bg-amber-50 text-amber-800">{{ t('أُرجع للتعديل') }}</span>
         </span>
         <span v-if="row.status === 'submitted' && row.updated_at" class="block text-xs text-sand-500 mt-0.5">
-          أُرسل {{ relative(row.updated_at) }}
+          {{ t('أُرسل {when}', { when: relative(row.updated_at) }) }}
         </span>
         <span v-else-if="row.status === 'published'" class="block text-xs mt-0.5" :class="row.views_count ? 'text-olive-700' : 'text-sand-400'">
-          {{ row.views_count ? 'قرأه الكافل' : 'لم يُقرأ بعد' }}
+          {{ row.views_count ? t('قرأه الكافل') : t('لم يُقرأ بعد') }}
         </span>
       </template>
 
       <template #empty-action>
-        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">مسح الفلاتر</button>
+        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">{{ t('مسح الفلاتر') }}</button>
       </template>
     </DataTable>
 

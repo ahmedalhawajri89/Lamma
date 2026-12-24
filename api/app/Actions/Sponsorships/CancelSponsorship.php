@@ -23,7 +23,7 @@ class CancelSponsorship
     {
         if (! $sponsorship->status->isLive()) {
             throw ValidationException::withMessages([
-                'status' => 'هذه الكفالة منتهية أو ملغاة أصلاً.',
+                'status' => __('هذه الكفالة منتهية أو ملغاة أصلاً.'),
             ]);
         }
 

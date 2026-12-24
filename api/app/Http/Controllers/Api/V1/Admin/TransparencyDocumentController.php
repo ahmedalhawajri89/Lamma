@@ -48,13 +48,13 @@ class TransparencyDocumentController extends Controller
             'title' => ['nullable', 'string', 'max:160'],
             'file' => ['required', 'file', 'mimes:pdf', 'max:20480'],
         ], [
-            'file.mimes' => 'الوثيقة PDF فقط.',
-            'file.max' => 'الملف أكبر من 20 ميغابايت.',
+            'file.mimes' => __('الوثيقة PDF فقط.'),
+            'file.max' => __('الملف أكبر من 20 ميغابايت.'),
         ]);
 
         $kind = TransparencyDocument::KINDS[$validated['kind']];
         $year = $kind['yearly'] ? ($validated['year'] ?? null) : null;
-        abort_if($kind['yearly'] && $year === null, 422, 'اختر سنة الوثيقة.');
+        abort_if($kind['yearly'] && $year === null, 422, __('اختر سنة الوثيقة.'));
 
         $file = $request->file('file');
         $path = $file->store('transparency', 'public');
@@ -90,7 +90,7 @@ class TransparencyDocumentController extends Controller
             ->withProperties(['attributes' => ['title' => $doc->title]])
             ->log('نشر وثيقة شفافية');
 
-        return response()->json(['message' => 'نُشرت الوثيقة على صفحة الشفافية.', 'data' => $doc->toPublic() + ['id' => $doc->id]], 201);
+        return response()->json(['message' => __('نُشرت الوثيقة على صفحة الشفافية.'), 'data' => $doc->toPublic() + ['id' => $doc->id]], 201);
     }
 
     public function destroy(Request $request, TransparencyDocument $document): JsonResponse
@@ -106,6 +106,6 @@ class TransparencyDocumentController extends Controller
             ->withProperties(['old' => ['title' => $title]])
             ->log('حذف وثيقة شفافية');
 
-        return response()->json(['message' => 'حُذفت الوثيقة من صفحة الشفافية.']);
+        return response()->json(['message' => __('حُذفت الوثيقة من صفحة الشفافية.')]);
     }
 }

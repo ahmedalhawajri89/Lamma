@@ -1,5 +1,8 @@
 {
   "regions": ["fra1"],
+  "installCommand": "cd ../admin && npm ci",
+  "buildCommand": "cd ../admin && npm run build",
+  "outputDirectory": ".",
   "functions": {
     "api/index.php": {
       "runtime": "vercel-php@0.7.4",

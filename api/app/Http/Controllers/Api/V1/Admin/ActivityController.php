@@ -37,7 +37,7 @@ class ActivityController extends Controller
                 'total' => $activities->total(), 'current_page' => $activities->currentPage(), 'last_page' => $activities->lastPage(),
                 // للفلاتر: الأنواع بأسمائها، ومن له أثر في السجل
                 'subject_types' => collect($formatter->subjectTypes())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
-                'groups' => collect(ActivityFormatter::GROUPS)->map(fn ($g, $key) => ['value' => $key, 'label' => $g['label']])->values(),
+                'groups' => collect(ActivityFormatter::GROUPS)->map(fn ($g, $key) => ['value' => $key, 'label' => __($g['label'])])->values(),
                 'actors' => User::whereIn('id', Activity::query()->whereNotNull('causer_id')->distinct()->pluck('causer_id'))
                     ->orderBy('name')->get(['id', 'name']),
                 ...$this->overview($request),
@@ -63,7 +63,7 @@ class ActivityController extends Controller
         return response()->streamDownload(function () use ($query, $formatter): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['الوقت', 'من', 'الفعل', 'النوع', 'السجل', 'التغييرات', 'السبب', 'حساس']);
+            fputcsv($out, [__('الوقت'), __('من'), __('الفعل'), __('النوع'), __('السجل'), __('التغييرات'), __('السبب'), __('حساس')]);
 
             foreach ($query->get() as $a) {
                 $f = $formatter->format($a);
@@ -73,9 +73,9 @@ class ActivityController extends Controller
                     $f['action'],
                     $f['subject_label'],
                     $f['subject_name'],
-                    collect($f['changes'])->map(fn ($c) => "{$c['label']}: ".($c['before'] ?? 'فارغ').' ← '.($c['after'] ?? 'فارغ'))->implode(' | '),
+                    collect($f['changes'])->map(fn ($c) => "{$c['label']}: ".($c['before'] ?? __('فارغ')).' ← '.($c['after'] ?? __('فارغ')))->implode(' | '),
                     $f['note'],
-                    $f['sensitive'] ? 'نعم' : '',
+                    $f['sensitive'] ? __('نعم') : '',
                 ]);
             }
             fclose($out);
@@ -195,7 +195,7 @@ class ActivityController extends Controller
             'group_counts' => $groupCounts,
             'all_count' => $this->filtered($request, ['group', 'subject_type'])->count(),
             'sensitive_count' => $this->whereSensitive($this->filtered($request, ['sensitive']))->count(),
-            'top_actors' => $actors->map(fn ($n, $causerId) => ['id' => (int) $causerId, 'name' => $names[$causerId] ?? 'حساب محذوف', 'count' => (int) $n])->values(),
+            'top_actors' => $actors->map(fn ($n, $causerId) => ['id' => (int) $causerId, 'name' => $names[$causerId] ?? __('حساب محذوف'), 'count' => (int) $n])->values(),
         ];
     }
 }

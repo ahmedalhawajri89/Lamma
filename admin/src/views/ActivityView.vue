@@ -23,6 +23,7 @@ import StatusTabs from '@/components/StatusTabs.vue'
 import PeriodSelect from '@/components/PeriodSelect.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
+import { t, plural, intl } from '@/i18n'
 
 const ui = useUiStore()
 
@@ -44,8 +45,8 @@ watch(meta, (m) => {
 /* ── النظرة العامة ───────────────────────────────────────────────────── */
 
 const peak = computed(() => Math.max(1, ...(overview.value?.daily ?? []).map((d) => d.count)))
-const dayFmt = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })
-const shortFmt = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'short' })
+const dayFmt = new Intl.DateTimeFormat(intl, { weekday: 'long', day: 'numeric', month: 'long' })
+const shortFmt = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short' })
 
 /** يومٌ واحد: الضغط على عموده يعرضه، والضغط ثانيةً يعيد الفترة */
 const pickedDay = computed(() => (filters.from && filters.from === filters.to ? filters.from : null))
@@ -53,6 +54,8 @@ function pickDay(d) {
   if (pickedDay.value === d) { filters.from = ''; filters.to = '' } else { filters.from = d; filters.to = d }
 }
 function pickActor(id) { filters.causer_id = String(filters.causer_id) === String(id) ? '' : id }
+/** «12 إجراء» */
+const actionsLabel = (n) => plural(n, { ar: { one: '{n} إجراء', other: '{n} إجراء' }, en: { one: '1 action', other: '{n} actions' } })
 const topMax = computed(() => Math.max(1, ...(overview.value?.top_actors ?? []).map((a) => a.count)))
 
 /* ── السجل مجمَّعاً بالأيام ──────────────────────────────────────────── */
@@ -64,8 +67,8 @@ const localDate = (iso) => {
 const todayKey = localDate(new Date())
 const yesterdayKey = localDate(new Date(Date.now() - 86_400_000))
 function dayLabel(key) {
-  if (key === todayKey) return 'اليوم'
-  if (key === yesterdayKey) return 'أمس'
+  if (key === todayKey) return t('اليوم')
+  if (key === yesterdayKey) return t('أمس')
   return dayFmt.format(new Date(`${key}T12:00:00`))
 }
 
@@ -103,7 +106,7 @@ const EVENTS = {
   reordered: ['sliders', 'bg-sand-100 text-sand-600'],
 }
 function look(a) {
-  if (/^(صدّر|نزّل)/.test(a.action)) return ['download', 'bg-amber-100 text-amber-800']
+  if (/^(صدّر|نزّل|export|download)/i.test(a.action)) return ['download', 'bg-amber-100 text-amber-800']
   return EVENTS[a.event] ?? ['history', 'bg-sand-100 text-sand-600']
 }
 
@@ -115,10 +118,10 @@ async function exportCsv() {
   try {
     const params = Object.fromEntries(Object.entries(filters).filter(([k, v]) => k !== 'page' && v !== '' && v !== false))
     saveBlob(await admin.activityExport(params), 'activity.csv')
-    ui.success('صُدّر السجل. والتصدير نفسه سُجّل فيه.')
+    ui.success(t('صُدّر السجل. والتصدير نفسه سُجّل فيه.'))
     load()
   } catch (e) {
-    ui.error(e.userMessage ?? 'تعذّر التصدير.')
+    ui.error(e.userMessage ?? t('تعذّر التصدير.'))
   } finally {
     exporting.value = false
   }
@@ -127,39 +130,39 @@ async function exportCsv() {
 
 <template>
   <div>
-    <PageHeader title="سجل النشاط" subtitle="من فعل ماذا ومتى، وقيمة كل حقل قبل التغيير وبعده.">
+    <PageHeader :title="t('سجل النشاط')" :subtitle="t('من فعل ماذا ومتى، وقيمة كل حقل قبل التغيير وبعده.')">
       <template #actions>
         <button class="btn btn-outline" type="button" :disabled="exporting || !meta.total" @click="exportCsv">
           <BaseIcon :name="exporting ? 'loader' : 'download'" :size="15" :class="{ 'animate-spin': exporting }" />
-          تصدير CSV
+          {{ t('تصدير CSV') }}
         </button>
       </template>
     </PageHeader>
 
     <!-- ══ نظرة عامة ══ -->
-    <section v-if="overview" class="rounded-2xl border border-sand-200 bg-sand-0 grid lg:grid-cols-[minmax(0,1fr)_20rem] mb-5 overflow-hidden" aria-label="نظرة عامة على النشاط">
+    <section v-if="overview" class="rounded-2xl border border-sand-200 bg-sand-0 grid lg:grid-cols-[minmax(0,1fr)_20rem] mb-5 overflow-hidden" :aria-label="t('نظرة عامة على النشاط')">
       <div class="p-5">
         <div class="flex flex-wrap items-end gap-x-8 gap-y-2">
           <div>
-            <p class="text-xs text-sand-500">اليوم</p>
-            <p class="text-2xl font-bold num">{{ num(overview.today_count) }} <span class="text-sm font-normal text-sand-500">إجراء</span></p>
+            <p class="text-xs text-sand-500">{{ t('اليوم') }}</p>
+            <p class="text-2xl font-bold num">{{ num(overview.today_count) }} <span class="text-sm font-normal text-sand-500">{{ t('إجراء') }}</span></p>
           </div>
           <div>
-            <p class="text-xs text-sand-500">آخر 7 أيام</p>
+            <p class="text-xs text-sand-500">{{ t('آخر 7 أيام') }}</p>
             <p class="text-2xl font-bold num">{{ num(overview.week_count) }}</p>
           </div>
           <p class="text-xs text-sand-500 ms-auto">
-            {{ pickedDay ? 'يُعرض يوم واحد، اضغطه ثانيةً للعودة' : 'آخر 30 يوماً، اضغط يوماً لعرضه وحده' }}
+            {{ pickedDay ? t('يُعرض يوم واحد، اضغطه ثانيةً للعودة') : t('آخر 30 يوماً، اضغط يوماً لعرضه وحده') }}
           </p>
         </div>
 
         <!-- إيقاع العمل: عمود لكل يوم -->
-        <div class="mt-4 flex items-end gap-[3px] h-24" role="list" aria-label="عدد الإجراءات في كل يوم">
+        <div class="mt-4 flex items-end gap-[3px] h-24" role="list" :aria-label="t('عدد الإجراءات في كل يوم')">
           <button
             v-for="d in overview.daily" :key="d.date" type="button" role="listitem"
             class="group flex-1 h-full flex items-end rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-clay-500"
-            :title="`${shortFmt.format(new Date(`${d.date}T12:00:00`))}: ${d.count} إجراء`"
-            :aria-label="`${dayLabel(d.date)}: ${d.count} إجراء`" :aria-pressed="pickedDay === d.date"
+            :title="`${shortFmt.format(new Date(`${d.date}T12:00:00`))}: ${actionsLabel(d.count)}`"
+            :aria-label="`${dayLabel(d.date)}: ${actionsLabel(d.count)}`" :aria-pressed="pickedDay === d.date"
             @click="pickDay(d.date)"
           >
             <span
@@ -171,13 +174,13 @@ async function exportCsv() {
         </div>
         <div class="flex justify-between text-[0.7rem] text-sand-400 mt-1.5">
           <span>{{ shortFmt.format(new Date(`${overview.daily[0].date}T12:00:00`)) }}</span>
-          <span>اليوم</span>
+          <span>{{ t('اليوم') }}</span>
         </div>
       </div>
 
       <!-- من يعمل -->
       <div class="border-t lg:border-t-0 lg:border-s border-sand-100 p-5 bg-sand-25">
-        <p class="text-sm font-semibold mb-3">الأكثر نشاطاً <span class="text-xs font-normal text-sand-500">{{ filters.from || filters.to ? 'في الفترة' : 'في كل السجل' }}</span></p>
+        <p class="text-sm font-semibold mb-3">{{ t('الأكثر نشاطاً') }} <span class="text-xs font-normal text-sand-500">{{ filters.from || filters.to ? t('في الفترة') : t('في كل السجل') }}</span></p>
         <ul v-if="overview.top_actors.length" class="space-y-2">
           <li v-for="a in overview.top_actors" :key="a.id">
             <button
@@ -193,24 +196,24 @@ async function exportCsv() {
             </button>
           </li>
         </ul>
-        <p v-else class="text-sm text-sand-500">لا أحد بعد.</p>
+        <p v-else class="text-sm text-sand-500">{{ t('لا أحد بعد.') }}</p>
       </div>
     </section>
 
     <!-- ══ الأقسام والفلاتر ══ -->
     <StatusTabs
       v-model="filters.group" :options="groups" :counts="overview?.group_counts ?? {}" :total="overview?.all_count ?? null"
-      label="قسم السجل"
+      :label="t('قسم السجل')"
     />
 
     <FilterBar :has-search="false" :dirty="dirty" @reset="reset">
-      <select v-model="filters.causer_id" class="input !w-auto text-sm" aria-label="من قام به">
-        <option value="">كل الفريق</option>
+      <select v-model="filters.causer_id" class="input !w-auto text-sm" :aria-label="t('من قام به')">
+        <option value="">{{ t('كل الفريق') }}</option>
         <option v-for="u in actors" :key="u.id" :value="String(u.id)">{{ u.name }}</option>
       </select>
       <PeriodSelect v-model:from="filters.from" v-model:to="filters.to" :presets="['week', 'days30', 'month', 'last_month', 'year']" />
       <button type="button" class="chip" :aria-pressed="filters.sensitive" @click="filters.sensitive = !filters.sensitive">
-        <BaseIcon name="shield" :size="13" /> الحساسة <span class="chip__count">{{ num(overview?.sensitive_count ?? 0) }}</span>
+        <BaseIcon name="shield" :size="13" /> {{ t('الحساسة') }} <span class="chip__count">{{ num(overview?.sensitive_count ?? 0) }}</span>
       </button>
     </FilterBar>
 
@@ -220,16 +223,16 @@ async function exportCsv() {
     </div>
 
     <div v-else-if="error" class="card p-8 text-center" role="alert">
-      <p class="font-medium text-sand-900">تعذّر تحميل السجل</p>
+      <p class="font-medium text-sand-900">{{ t('تعذّر تحميل السجل') }}</p>
       <p class="text-sm text-sand-500 mt-1">{{ error }}</p>
-      <button class="btn btn-outline mt-4" type="button" @click="load">إعادة المحاولة</button>
+      <button class="btn btn-outline mt-4" type="button" @click="load">{{ t('إعادة المحاولة') }}</button>
     </div>
 
     <div v-else-if="days.length" class="space-y-5" :class="{ 'opacity-60': loading }">
       <section v-for="d in days" :key="d.key" class="rounded-2xl border border-sand-200 bg-sand-0 overflow-hidden" :aria-label="d.label">
         <h2 class="flex items-baseline gap-2 px-5 py-3 bg-sand-25 border-b border-sand-100 text-sm">
           <span class="font-semibold text-sand-900">{{ d.label }}</span>
-          <span class="text-xs text-sand-500"><span class="num">{{ d.rows.length }}</span> إجراء</span>
+          <span class="text-xs text-sand-500">{{ actionsLabel(d.rows.length) }}</span>
         </h2>
 
         <ol class="divide-y divide-sand-100">
@@ -243,7 +246,7 @@ async function exportCsv() {
               <p class="text-sm leading-relaxed">
                 <button
                   v-if="a.actor_id" type="button" class="font-semibold text-sand-900 hover:text-clay-700"
-                  :title="`نشاط ${a.actor} وحده`" @click="pickActor(a.actor_id)"
+                  :title="t('نشاط {name} وحده', { name: a.actor })" @click="pickActor(a.actor_id)"
                 >{{ a.actor }}</button>
                 <span v-else class="font-semibold text-sand-900">{{ a.actor }}</span>
                 {{ ' ' }}<span class="text-sand-700">{{ a.action }}</span>
@@ -258,11 +261,11 @@ async function exportCsv() {
                   <span class="text-sand-500">{{ c.label }}</span>
                   <template v-if="c.before !== null && c.after !== null">
                     <span class="text-sand-400 line-through">{{ c.before }}</span>
-                    <span class="text-sand-400" aria-label="صار">←</span>
+                    <span class="text-sand-400 inline-block ltr:-scale-x-100" :aria-label="t('صار')">←</span>
                     <span class="text-sand-900 font-medium">{{ c.after }}</span>
                   </template>
                   <span v-else-if="c.after !== null" class="text-sand-900 font-medium">{{ c.after }}</span>
-                  <span v-else class="text-sand-500">كان: {{ c.before }}</span>
+                  <span v-else class="text-sand-500">{{ t('كان: {v}', { v: c.before }) }}</span>
                 </p>
               </div>
 
@@ -272,7 +275,7 @@ async function exportCsv() {
             <div class="hidden sm:flex flex-col items-end gap-1 shrink-0">
               <span v-if="a.subject_label" class="text-[0.7rem] rounded-md bg-sand-100 text-sand-600 px-2 py-0.5">{{ a.subject_label }}</span>
               <span v-if="a.sensitive" class="inline-flex items-center gap-1 text-[0.7rem] rounded-md bg-amber-100 text-amber-800 px-2 py-0.5">
-                <BaseIcon name="shield" :size="11" /> حساس
+                <BaseIcon name="shield" :size="11" /> {{ t('حساس') }}
               </span>
             </div>
           </li>
@@ -281,8 +284,8 @@ async function exportCsv() {
     </div>
 
     <div v-else class="rounded-2xl border border-sand-200 bg-sand-0 p-10 text-center">
-      <p class="font-medium text-sand-900">{{ dirty || filters.group ? 'لا نشاط يطابق هذه الفلاتر' : 'السجل فارغ' }}</p>
-      <p class="text-sm text-sand-500 mt-1">{{ dirty || filters.group ? 'جرّب فترة أوسع أو أزل فلتراً.' : 'يمتلئ مع أول تعديل يجري من اللوحة.' }}</p>
+      <p class="font-medium text-sand-900">{{ dirty || filters.group ? t('لا نشاط يطابق هذه الفلاتر') : t('السجل فارغ') }}</p>
+      <p class="text-sm text-sand-500 mt-1">{{ dirty || filters.group ? t('جرّب فترة أوسع أو أزل فلتراً.') : t('يمتلئ مع أول تعديل يجري من اللوحة.') }}</p>
     </div>
 
     <PaginationBar v-model="filters.page" :meta="meta" />

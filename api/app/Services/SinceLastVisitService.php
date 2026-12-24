@@ -42,7 +42,7 @@ class SinceLastVisitService
             $failed = Payment::where('status', PaymentStatus::Failed)->where('created_at', '>', $since);
             $n = (clone $failed)->count();
             if ($n) {
-                $items[] = $this->item('payments_failed', 'دفعات فشلت', $n, 'bad',
+                $items[] = $this->item('payments_failed', __('دفعات فشلت'), $n, 'bad',
                     '/payments', ['status' => PaymentStatus::Failed->value, 'from' => $fromDay],
                     (clone $failed)->with('sponsor:id,sponsor_code')->latest()->limit(3)->get()
                         ->map(fn (Payment $p) => "{$p->sponsor?->sponsor_code} · {$p->amount} {$p->currency}".($p->failure_reason ? " · {$p->failure_reason}" : ''))->all());
@@ -52,14 +52,14 @@ class SinceLastVisitService
             $count = (clone $paid)->count();
             if ($count) {
                 $sum = number_format((float) (clone $paid)->sum('amount_base'), 0);
-                $items[] = $this->item('payments_paid', 'دفعات نجحت', $count, 'good',
-                    '/payments', ['status' => PaymentStatus::Succeeded->value, 'from' => $fromDay], [], "مجموعها \${$sum}");
+                $items[] = $this->item('payments_paid', __('دفعات نجحت'), $count, 'good',
+                    '/payments', ['status' => PaymentStatus::Succeeded->value, 'from' => $fromDay], [], __('مجموعها $:sum', ['sum' => $sum]));
             }
 
             $cancelled = Sponsorship::where('status', SponsorshipStatus::Cancelled)->where('ended_at', '>', $since);
             $n = (clone $cancelled)->count();
             if ($n) {
-                $items[] = $this->item('sponsorships_cancelled', 'كفالات أُنهيت', $n, 'warn',
+                $items[] = $this->item('sponsorships_cancelled', __('كفالات أُنهيت'), $n, 'warn',
                     '/sponsorships', ['status' => SponsorshipStatus::Cancelled->value],
                     (clone $cancelled)->with('orphan:id,first_name')->latest('ended_at')->limit(3)->get()
                         ->map(fn (Sponsorship $s) => trim("{$s->reference_code} · {$s->orphan?->first_name}".($s->cancellation_reason ? " · {$s->cancellation_reason}" : '')))->all());
@@ -67,14 +67,14 @@ class SinceLastVisitService
 
             $started = Sponsorship::where('created_at', '>', $since)->whereIn('status', [SponsorshipStatus::Active, SponsorshipStatus::Pending])->count();
             if ($started) {
-                $items[] = $this->item('sponsorships_new', 'كفالات جديدة', $started, 'good', '/sponsorships', ['status' => SponsorshipStatus::Active->value]);
+                $items[] = $this->item('sponsorships_new', __('كفالات جديدة'), $started, 'good', '/sponsorships', ['status' => SponsorshipStatus::Active->value]);
             }
         }
 
         if ($user->can('sponsors.view')) {
             $n = Sponsor::where('created_at', '>', $since)->count();
             if ($n) {
-                $items[] = $this->item('sponsors_new', 'كفلاء جدد سجّلوا', $n, 'good', '/sponsors', []);
+                $items[] = $this->item('sponsors_new', __('كفلاء جدد سجّلوا'), $n, 'good', '/sponsors', []);
             }
         }
 
@@ -82,8 +82,8 @@ class SinceLastVisitService
             $n = ContactMessage::where('created_at', '>', $since)->count();
             if ($n) {
                 $open = ContactMessage::where('created_at', '>', $since)->where('status', ContactStatus::New)->count();
-                $items[] = $this->item('contacts_new', 'استفسارات زوار', $n, $open ? 'warn' : 'neutral', '/contacts', [], [],
-                    $open ? "{$open} منها لم يُفتح بعد" : 'كلها فُتحت');
+                $items[] = $this->item('contacts_new', __('استفسارات زوار'), $n, $open ? 'warn' : 'neutral', '/contacts', [], [],
+                    $open ? __(':count منها لم يُفتح بعد', ['count' => $open]) : __('كلها فُتحت'));
             }
         }
 
@@ -92,7 +92,7 @@ class SinceLastVisitService
             $returned = Report::where('supervisor_id', $user->id)->where('returned_at', '>', $since)->where('status', ReportStatus::Draft);
             $n = (clone $returned)->count();
             if ($n) {
-                $items[] = $this->item('reports_returned', 'تقارير أُرجعت إليك', $n, 'warn',
+                $items[] = $this->item('reports_returned', __('تقارير أُرجعت إليك'), $n, 'warn',
                     '/reports', ['status' => ReportStatus::Draft->value, 'returned' => 1],
                     (clone $returned)->limit(3)->pluck('review_note')->filter()->map(fn ($n) => mb_strimwidth($n, 0, 90, '…'))->values()->all());
             }
@@ -112,7 +112,7 @@ class SinceLastVisitService
                 })
                 ->count();
             if ($n) {
-                $items[] = $this->item('activity_sensitive', 'عمليات حساسة قام بها غيرك', $n, 'warn', '/activity', ['sensitive' => 1, 'from' => $fromDay]);
+                $items[] = $this->item('activity_sensitive', __('عمليات حساسة قام بها غيرك'), $n, 'warn', '/activity', ['sensitive' => 1, 'from' => $fromDay]);
             }
         }
 

@@ -157,7 +157,7 @@ class SponsorController extends Controller
         $sponsor->update($validated);
 
         return response()->json([
-            'message' => 'حُفظت التعديلات.',
+            'message' => __('حُفظت التعديلات.'),
             'data' => new SponsorResource($sponsor->fresh()->load('user')),
         ]);
     }

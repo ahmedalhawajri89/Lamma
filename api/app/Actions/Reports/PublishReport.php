@@ -26,7 +26,7 @@ class PublishReport
     {
         if ($report->status !== ReportStatus::Submitted) {
             throw ValidationException::withMessages([
-                'status' => 'لا يُعتمد إلا تقرير مُرسَل للمراجعة.',
+                'status' => __('لا يُعتمد إلا تقرير مُرسَل للمراجعة.'),
             ]);
         }
 
@@ -45,7 +45,7 @@ class PublishReport
     {
         if ($report->status !== ReportStatus::Approved) {
             throw ValidationException::withMessages([
-                'status' => 'لا يُنشر إلا تقرير معتمَد.',
+                'status' => __('لا يُنشر إلا تقرير معتمَد.'),
             ]);
         }
 

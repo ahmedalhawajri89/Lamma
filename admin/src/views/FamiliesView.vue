@@ -5,6 +5,7 @@ import { admin } from '@/api/endpoints'
 import { useResource } from '@/composables/useResource'
 import { useAuthStore } from '@/stores/auth'
 import { money, num, EMPTY } from '@/utils/format'
+import { t } from '@/i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import StatusTabs from '@/components/StatusTabs.vue'
@@ -21,10 +22,10 @@ const { items, meta, loading, filters, reset, load, error } = useResource(admin.
 
 /** السكن تبويباتٌ بأعدادها: النازحة أولاً بعد «الكل»، فهي الأشد حاجة */
 const HOUSING = [
-  { value: 'displaced', label: 'نزوح' },
-  { value: 'hosted', label: 'استضافة' },
-  { value: 'rented', label: 'إيجار' },
-  { value: 'owned', label: 'ملك' },
+  { value: 'displaced', label: t('نزوح') },
+  { value: 'hosted', label: t('استضافة') },
+  { value: 'rented', label: t('إيجار') },
+  { value: 'owned', label: t('ملك') },
 ]
 
 /**
@@ -32,12 +33,12 @@ const HOUSING = [
  * لأسرة من سبعة غير $120 لأسرة من اثنين. وهو ما يُرتَّب به «الأشد حاجة».
  */
 const columns = [
-  { key: 'family', label: 'الأسرة' },
-  { key: 'location', label: 'المكان' },
-  { key: 'orphans_count', label: 'الأيتام', sortable: true, align: 'end' },
-  { key: 'members_count', label: 'الأفراد', sortable: true, align: 'end' },
-  { key: 'monthly_income', label: 'الدخل الشهري', sortable: true, sortKey: 'per_capita', align: 'end' },
-  { key: 'housing', label: 'السكن' },
+  { key: 'family', label: t('الأسرة') },
+  { key: 'location', label: t('المكان') },
+  { key: 'orphans_count', label: t('الأيتام'), sortable: true, align: 'end' },
+  { key: 'members_count', label: t('الأفراد'), sortable: true, align: 'end' },
+  { key: 'monthly_income', label: t('الدخل الشهري'), sortable: true, sortKey: 'per_capita', align: 'end' },
+  { key: 'housing', label: t('السكن') },
 ]
 
 function onSort(key) {
@@ -55,11 +56,11 @@ const countries = computed(() => (auth.isAdmin || !auth.user?.staff_profile?.ass
 const dirty = computed(() => ['q', 'country_id', 'housing_status', 'without_orphans'].some((k) => filters[k] !== DEFAULTS[k]))
 
 const subtitle = computed(() => {
-  if (loading.value && !meta.value.total) return 'جارٍ التحميل…'
-  const parts = [`${num(meta.value.all_count ?? meta.value.total)} أسرة`]
+  if (loading.value && !meta.value.total) return t('جارٍ التحميل…')
+  const parts = [t('{n} أسرة', { n: num(meta.value.all_count ?? meta.value.total) })]
   const displaced = meta.value.housing_counts?.displaced
-  if (displaced) parts.push(`${num(displaced)} نازحة`)
-  if (meta.value.without_orphans_count) parts.push(`${num(meta.value.without_orphans_count)} بلا أيتام مسجّلين`)
+  if (displaced) parts.push(t('{n} نازحة', { n: num(displaced) }))
+  if (meta.value.without_orphans_count) parts.push(t('{n} بلا أيتام مسجّلين', { n: num(meta.value.without_orphans_count) }))
   return parts.join(' · ')
 })
 
@@ -89,14 +90,14 @@ onMounted(loadReferences)
 
 <template>
   <div>
-    <PageHeader title="الأسر" :subtitle="subtitle">
+    <PageHeader :title="t('الأسر')" :subtitle="subtitle">
       <template #actions>
         <button
           v-if="auth.can('families.manage')" class="btn btn-primary" type="button"
           @click="formOpen = true"
         >
           <BaseIcon name="plus" :size="16" />
-          أسرة جديدة
+          {{ t('أسرة جديدة') }}
         </button>
       </template>
     </PageHeader>
@@ -104,17 +105,17 @@ onMounted(loadReferences)
     <StatusTabs
       v-model="filters.housing_status" :options="HOUSING"
       :counts="meta.housing_counts ?? {}" :total="meta.all_count ?? null"
-      label="السكن"
+      :label="t('السكن')"
     />
 
-    <FilterBar v-model:search="filters.q" search-placeholder="رمز الأسرة أو اسم الوصي أو اسم يتيم…" :dirty="dirty" @reset="reset">
-      <select v-if="countries.length" v-model="filters.country_id" class="input !w-auto text-sm" aria-label="الدولة">
-        <option value="">كل الدول</option>
+    <FilterBar v-model:search="filters.q" :search-placeholder="t('رمز الأسرة أو اسم الوصي أو اسم يتيم…')" :dirty="dirty" @reset="reset">
+      <select v-if="countries.length" v-model="filters.country_id" class="input !w-auto text-sm" :aria-label="t('الدولة')">
+        <option value="">{{ t('كل الدول') }}</option>
         <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.name }}</option>
       </select>
 
       <button type="button" class="chip" :aria-pressed="filters.without_orphans" @click="filters.without_orphans = !filters.without_orphans">
-        بلا أيتام مسجّلين
+        {{ t('بلا أيتام مسجّلين') }}
         <span v-if="meta.without_orphans_count" class="chip__count">{{ num(meta.without_orphans_count) }}</span>
       </button>
 
@@ -122,14 +123,14 @@ onMounted(loadReferences)
         type="button" class="chip" :aria-pressed="filters.sort === 'per_capita' && filters.dir === 'asc'"
         @click="filters.sort === 'per_capita' && filters.dir === 'asc' ? (filters.sort = 'id', filters.dir = 'desc') : (filters.sort = 'per_capita', filters.dir = 'asc')"
       >
-        الأشد حاجة أولاً
+        {{ t('الأشد حاجة أولاً') }}
       </button>
     </FilterBar>
 
     <DataTable :error="error" @retry="load"
       :columns="columns" :rows="items" :loading="loading"
       :sort="filters.sort" :dir="filters.dir" @sort="onSort"
-      :empty-text="dirty ? 'لا أسر تطابق هذه الفلاتر.' : 'لا أسر بعد.'"
+      :empty-text="dirty ? t('لا أسر تطابق هذه الفلاتر.') : t('لا أسر بعد.')"
       clickable @row-click="(r) => router.push(`/families/${r.id}`)"
     >
       <template #family="{ row }">
@@ -148,7 +149,7 @@ onMounted(loadReferences)
       </template>
 
       <template #location="{ row }">
-        {{ row.country?.name ?? EMPTY }}<span v-if="row.city?.name" class="text-sand-500">، {{ row.city.name }}</span>
+        {{ row.country?.name ?? EMPTY }}<span v-if="row.city?.name" class="text-sand-500">{{ t('، {city}', { city: row.city.name }) }}</span>
       </template>
 
       <!-- العدد يفتح أيتام الأسرة في شاشتهم -->
@@ -157,7 +158,7 @@ onMounted(loadReferences)
           v-if="row.orphans_count" :to="{ path: '/orphans', query: { family_id: row.id } }"
           class="num text-clay-700 hover:underline" @click.stop
         >{{ row.orphans_count }}</RouterLink>
-        <span v-else class="badge bg-amber-50 text-amber-800">لا أيتام</span>
+        <span v-else class="badge bg-amber-50 text-amber-800">{{ t('لا أيتام') }}</span>
       </template>
 
       <template #members_count="{ row }"><span class="num">{{ row.members_count }}</span></template>
@@ -166,10 +167,10 @@ onMounted(loadReferences)
         <template v-if="row.monthly_income !== null">
           <span class="num">{{ money(row.monthly_income) }}</span>
           <span v-if="row.per_capita_income !== null" class="block text-xs text-sand-500">
-            <span class="num">{{ money(row.per_capita_income) }}</span> للفرد
+            <span class="num">{{ money(row.per_capita_income) }}</span> {{ t('للفرد') }}
           </span>
         </template>
-        <span v-else class="text-xs text-sand-400">غير مسجّل</span>
+        <span v-else class="text-xs text-sand-400">{{ t('غير مسجّل') }}</span>
       </template>
 
       <template #housing="{ row }">
@@ -179,7 +180,7 @@ onMounted(loadReferences)
       </template>
 
       <template #empty-action>
-        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">مسح الفلاتر</button>
+        <button v-if="dirty" class="btn btn-outline mt-4" type="button" @click="reset">{{ t('مسح الفلاتر') }}</button>
       </template>
     </DataTable>
 

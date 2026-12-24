@@ -11,6 +11,7 @@
  */
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import BaseIcon from './BaseIcon.vue'
+import { t } from '@/i18n'
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -24,7 +25,7 @@ const props = defineProps({
 
   error: { type: [Array, String], default: null },
   hint: { type: String, default: '' },
-  placeholder: { type: String, default: 'اكتب للبحث…' },
+  placeholder: { type: String, default: t('اكتب للبحث…') },
   required: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   autofocus: { type: Boolean, default: false },
@@ -176,7 +177,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <span v-if="o.hint" class="block text-xs text-sand-500">{{ o.hint }}</span>
       </li>
       <li v-if="!loading && !options.length" class="px-3 py-2 text-sm text-sand-500" role="presentation">
-        {{ text ? 'لا نتائج مطابقة.' : 'اكتب للبحث.' }}
+        {{ text ? t('لا نتائج مطابقة.') : t('اكتب للبحث.') }}
       </li>
     </ul>
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Association;
+use App\Support\Locale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,9 +26,9 @@ class AssociationResource extends JsonResource
             'name_ar' => $this->name_ar,
             'name_en' => $this->name_en,
             'country_id' => $this->country_id,
-            'country' => $this->whenLoaded('country', fn () => $this->country?->name_ar),
+            'country' => $this->whenLoaded('country', fn () => $this->country ? Locale::pick($this->country->name_ar, $this->country->name_en) : null),
             'city_id' => $this->city_id,
-            'city' => $this->whenLoaded('city', fn () => $this->city?->name_ar),
+            'city' => $this->whenLoaded('city', fn () => $this->city ? Locale::pick($this->city->name_ar, $this->city->name_en) : null),
             'registration_number' => $this->registration_number,
             'registration_authority' => $this->registration_authority,
             'status' => $this->status->value,

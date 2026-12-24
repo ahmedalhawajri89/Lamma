@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Support\Locale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,7 +32,7 @@ class DisbursementResource extends JsonResource
             'category' => $this->whenLoaded('category', fn () => [
                 'id' => $this->category->id,
                 'slug' => $this->category->slug,
-                'name' => $this->category->name_ar,
+                'name' => Locale::pick($this->category->name_ar, $this->category->name_en),
                 'color' => $this->category->color,
                 'is_overhead' => $this->category->is_overhead,
             ]),

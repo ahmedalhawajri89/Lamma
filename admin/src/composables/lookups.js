@@ -1,4 +1,5 @@
 import { admin } from '@/api/endpoints'
+import { isAr, t } from '@/i18n'
 
 /**
  * بحث الحقول المرتبطة بسجلات أخرى (لـ SearchSelect).
@@ -12,8 +13,8 @@ export async function searchFamilies(q) {
   const { data } = await admin.families.list({ q, per_page: LIMIT })
   return (data.data ?? []).map((f) => ({
     value: f.id,
-    label: `${f.family_code} · ${f.guardian?.full_name ?? 'بلا وصيّ'}`,
-    hint: [f.country?.name, f.city?.name].filter(Boolean).join('، '),
+    label: `${f.family_code} · ${f.guardian?.full_name ?? t('بلا وصيّ')}`,
+    hint: [f.country?.name, f.city?.name].filter(Boolean).join(t('، ')),
   }))
 }
 
@@ -30,11 +31,12 @@ export async function searchLiveSponsorships(q) {
   const { data } = await admin.sponsorships.list({ q, live: 1, per_page: LIMIT })
   return (data.data ?? []).map((s) => ({
     value: s.id,
-    label: `${s.reference_code} · ${s.sponsor?.name ?? s.sponsor?.sponsor_code ?? 'كافل'} ← ${s.orphan?.name ?? ''}`,
-    hint: s.status === 'pending' ? 'بانتظار أول دفعة' : s.status === 'paused' ? 'موقوفة' : s.status_label,
+    // السهم من الكافل إلى الطفل باتجاه القراءة
+    label: `${s.reference_code} · ${s.sponsor?.name ?? s.sponsor?.sponsor_code ?? t('كافل')} ${isAr ? '←' : '→'} ${s.orphan?.name ?? ''}`,
+    hint: s.status === 'pending' ? t('بانتظار أول دفعة') : s.status === 'paused' ? t('موقوفة') : s.status_label,
     sponsorship: s,
   }))
 }
 
 export const orphanLabel = (o) => (o ? `${o.first_name ?? o.name} · ${o.reference_code}` : '')
-export const familyLabel = (f) => (f ? `${f.family_code} · ${f.guardian?.full_name ?? 'بلا وصيّ'}` : '')
+export const familyLabel = (f) => (f ? `${f.family_code} · ${f.guardian?.full_name ?? t('بلا وصيّ')}` : '')

@@ -45,7 +45,7 @@ class MessageSafety
         $out = [];
         foreach (self::RULES as $type => $rule) {
             if (preg_match_all($rule['pattern'], $body, $m) > 0) {
-                $out[] = ['type' => $type, 'label' => $rule['label'], 'matches' => array_values(array_unique(array_map(
+                $out[] = ['type' => $type, 'label' => __($rule['label']), 'matches' => array_values(array_unique(array_map(
                     fn (string $hit) => $this->wholeWords($body, trim($hit)),
                     $m[0],
                 )))];

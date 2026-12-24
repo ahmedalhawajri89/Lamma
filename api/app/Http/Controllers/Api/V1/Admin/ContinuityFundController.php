@@ -32,7 +32,7 @@ class ContinuityFundController extends Controller
 
         $entries = ContinuityFundEntry::query()
             ->when($request->filled('kind'), fn ($q) => $q->where('kind', $request->string('kind')->toString()))
-            ->with(['orphan:id,first_name,reference_code', 'association:id,name_ar', 'sponsorship:id,reference_code', 'recorder:id,name'])
+            ->with(['orphan:id,first_name,reference_code', 'association:id,name_ar,name_en', 'sponsorship:id,reference_code', 'recorder:id,name'])
             ->orderByDesc('period')
             ->orderByDesc('id')
             ->paginate($this->perPage($request, 20));
@@ -51,9 +51,9 @@ class ContinuityFundController extends Controller
                 'amount' => (float) $e->amount_base,
                 'period' => $e->period->format('Y-m'),
                 'created_at' => $e->created_at?->toIso8601String(),
-                'note' => $e->note,
+                'note' => $this->noteFor($e),
                 'orphan' => $e->orphan ? ['id' => $e->orphan->id, 'name' => $e->orphan->first_name, 'reference_code' => $e->orphan->reference_code] : null,
-                'association' => $e->association?->name_ar,
+                'association' => $e->association?->displayName(),
                 'sponsorship' => $e->sponsorship?->reference_code,
                 'recorded_by' => $e->recorder?->name,
             ])->all(),
@@ -121,7 +121,7 @@ class ContinuityFundController extends Controller
                     'covers_on' => $s->hasPaymentIssue() ? $s->next_due_at?->copy()->addDays((int) config('kafala.continuity.recovery_days', 14))->toDateString() : null,
                     'months_covered' => $covered,
                     'reason' => $s->hasPaymentIssue()
-                        ? $s->payments()->where('status', PaymentStatus::Failed)->latest('id')->value('failure_reason')
+                        ? (($reason = $s->payments()->where('status', PaymentStatus::Failed)->latest('id')->value('failure_reason')) !== null ? __($reason) : null)
                         : null,
                 ];
             })
@@ -141,8 +141,8 @@ class ContinuityFundController extends Controller
             'received_on' => ['required', 'date', 'before_or_equal:today'],
             'note' => ['required', 'string', 'min:3', 'max:255'],
         ], [
-            'note.required' => 'اكتب من أين جاء التبرّع: به يُطابَق مع كشف البنك.',
-            'received_on.before_or_equal' => 'تاريخ الوصول لا يكون في المستقبل.',
+            'note.required' => __('اكتب من أين جاء التبرّع: به يُطابَق مع كشف البنك.'),
+            'received_on.before_or_equal' => __('تاريخ الوصول لا يكون في المستقبل.'),
         ]);
 
         $entry = ContinuityFundEntry::create([
@@ -160,8 +160,30 @@ class ContinuityFundController extends Controller
             ->log('سجّل تبرّعاً لصندوق الاستمرارية');
 
         return response()->json([
-            'message' => sprintf('سُجّل التبرّع. رصيد الصندوق الآن %s.', number_format(ContinuityFundEntry::balance(), 2)),
+            'message' => __('سُجّل التبرّع. رصيد الصندوق الآن :balance.', ['balance' => number_format(ContinuityFundEntry::balance(), 2)]),
             'data' => ['id' => $entry->id, 'balance' => ContinuityFundEntry::balance()],
         ], 201);
+    }
+
+    /**
+     * ملاحظات القيود التي يكتبها النظام بالعربية (ContinuityFund) تُعرض بلغة
+     * اللوحة؛ وما كتبه الموظفون (ملاحظة تبرّع) يبقى كما كُتب.
+     */
+    private function noteFor(ContinuityFundEntry $e): ?string
+    {
+        $note = $e->note;
+        if ($note === null) {
+            return null;
+        }
+
+        if ($e->kind === FundEntryKind::Share && preg_match('/^([\d.]+)٪ من ([\d,.]+) وصلت في الشهر$/u', $note, $m)) {
+            return __(':percent٪ من :amount وصلت في الشهر', ['percent' => $m[1], 'amount' => $m[2]]);
+        }
+
+        if ($e->kind === FundEntryKind::Grant && preg_match('/^قسط (\S+) المتعثّر$/u', $note, $m)) {
+            return __('قسط :code المتعثّر', ['code' => $m[1]]);
+        }
+
+        return $note;
     }
 }

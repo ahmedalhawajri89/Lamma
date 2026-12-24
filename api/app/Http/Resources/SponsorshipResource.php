@@ -57,7 +57,7 @@ class SponsorshipResource extends JsonResource
                 'amount' => $this->chargeCycleAmount(),
                 'currency' => $this->chargeCurrency(),
                 'card_last4' => $this->card_last4,
-                'reason' => $this->payments()->where('status', PaymentStatus::Failed)->latest('id')->value('failure_reason'),
+                'reason' => ($reason = $this->payments()->where('status', PaymentStatus::Failed)->latest('id')->value('failure_reason')) !== null ? __($reason) : null,
             ]),
             // أشهرٌ غطّاها صندوق الاستمرارية منذ آخر دفعة: يعرف الكافل أن الطفل لم ينقطع عنه شيء.
             // للكافل في بوابته وحده: استعلامان لكل صفّ لا تحتاجهما قوائم اللوحة

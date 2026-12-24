@@ -1,6 +1,7 @@
 <script setup>
 import { useUiStore } from '@/stores/ui'
 import BaseIcon from './BaseIcon.vue'
+import { t } from '@/i18n'
 
 const ui = useUiStore()
 </script>
@@ -23,19 +24,19 @@ const ui = useUiStore()
   >
     <TransitionGroup name="toast">
       <div
-        v-for="t in ui.toasts" :key="t.id"
+        v-for="toast in ui.toasts" :key="toast.id"
         class="card px-4 py-3 flex items-start gap-3 shadow-lg"
-        :class="{ error: 'border-rose-600/30', info: 'border-clay-200' }[t.type] ?? 'border-olive-200'"
+        :class="{ error: 'border-rose-600/30', info: 'border-clay-200' }[toast.type] ?? 'border-olive-200'"
       >
         <BaseIcon
-          :name="{ error: 'alert', info: 'clock' }[t.type] ?? 'check'" :size="18"
+          :name="{ error: 'alert', info: 'clock' }[toast.type] ?? 'check'" :size="18"
           class="shrink-0 mt-0.5"
-          :class="{ error: 'text-rose-700', info: 'text-clay-600' }[t.type] ?? 'text-olive-600'"
+          :class="{ error: 'text-rose-700', info: 'text-clay-600' }[toast.type] ?? 'text-olive-600'"
         />
-        <p class="text-sm text-sand-800 flex-1">{{ t.message }}</p>
+        <p class="text-sm text-sand-800 flex-1">{{ toast.message }}</p>
         <button
           class="text-sand-400 hover:text-sand-700" type="button"
-          aria-label="إغلاق" @click="ui.dismiss(t.id)"
+          :aria-label="t('إغلاق')" @click="ui.dismiss(toast.id)"
         >
           <BaseIcon name="close" :size="15" />
         </button>

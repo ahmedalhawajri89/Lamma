@@ -43,9 +43,9 @@ class PostResource extends JsonResource
                 $request->routeIs('*.show') || $request->routeIs('api.v1.admin.posts.*'),
                 fn () => $text('body'),
             ),
-            'category' => $this->whenLoaded('category', fn () => $public && $this->category
+            'category' => $this->whenLoaded('category', fn () => $this->category
                 ? Locale::pick($this->category->name_ar, $this->category->getAttributes()['name_en'] ?? null)
-                : $this->category?->name_ar),
+                : null),
             // نافذة التحرير تختار التصنيف برقمه؛ كان غائباً فيُرسَل فارغاً مع
             // كل تعديل ويُمسح تصنيف المقال
             'category_id' => $this->category_id,

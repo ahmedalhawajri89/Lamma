@@ -4,14 +4,16 @@
  * الأرقام لاتينية عمداً حتى داخل النص العربي: الأرقام الهندية في جدول مالي
  * تُبطئ القراءة ولا تُحاذى رأسياً، ولا تُنسخ إلى Excel كأرقام.
  */
+import { intl, plural, t } from '@/i18n'
+
 /** ما يُعرض مكان قيمة غائبة: كلمة هادئة لا شرطة. */
-export const EMPTY = 'غير محدد'
+export const EMPTY = t('غير محدد')
 
 const nf = new Intl.NumberFormat('en-US')
 const cf = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 // ‎-u-nu-latn: الشهر بالعربية والأرقام لاتينية، كبقية أرقام اللوحة
-const df = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })
-const dtf = new Intl.DateTimeFormat('ar-u-nu-latn', {
+const df = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'long', year: 'numeric' })
+const dtf = new Intl.DateTimeFormat(intl, {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })
 
@@ -32,10 +34,7 @@ export const dateTime = (v) => (v ? dtf.format(new Date(v)) : EMPTY)
 /** العمر بصيغته العربية الصحيحة: سنة واحدة، سنتان، 3 سنوات، 11 سنة. */
 export function years(n) {
   if (n === null || n === undefined) return EMPTY
-  if (n === 1) return 'سنة واحدة'
-  if (n === 2) return 'سنتان'
-  if (n >= 3 && n <= 10) return `${n} سنوات`
-  return `${n} سنة`
+  return plural(n, { ar: { one: 'سنة واحدة', two: 'سنتان', few: '{n} سنوات', other: '{n} سنة' }, en: { one: '1 year', other: '{n} years' } })
 }
 
 /** «قبل 3 أيام» أوضح من تاريخ مطلق في سجل نشاط. */
@@ -43,7 +42,7 @@ export function relative(value) {
   if (!value) return EMPTY
 
   const diff = (new Date(value) - Date.now()) / 1000
-  const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' })
+  const rtf = new Intl.RelativeTimeFormat(intl, { numeric: 'auto' })
   const units = [
     ['year', 31536000], ['month', 2592000], ['day', 86400],
     ['hour', 3600], ['minute', 60],
@@ -55,7 +54,7 @@ export function relative(value) {
     }
   }
 
-  return 'الآن'
+  return t('الآن')
 }
 
 export function percent(v) {

@@ -6,6 +6,7 @@ import { confirmDialog } from '@/composables/useConfirm'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { money, date, dateTime, years, num, EMPTY } from '@/utils/format'
+import { t } from '@/i18n'
 import StatusBadge from '@/components/StatusBadge.vue'
 import FundingBar from '@/components/FundingBar.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
@@ -31,7 +32,7 @@ async function load() {
     orphan.value = data.data
   } catch (e) {
     failed.value = !orphan.value
-    ui.error(e.userMessage ?? 'تعذّر تحميل الملف.')
+    ui.error(e.userMessage ?? t('تعذّر تحميل الملف.'))
   } finally {
     loading.value = false
   }
@@ -44,14 +45,14 @@ async function load() {
  */
 const CONFIRM = {
   verify: {
-    title: 'توثيق الملف',
-    message: 'التوثيق يشهد بأن المستندات طوبقت مع الملف. لا يُتراجع عنه، ويجعل الملف قابلاً للنشر والكفالة.',
-    confirmLabel: 'وثّق الملف',
+    title: t('توثيق الملف'),
+    message: t('التوثيق يشهد بأن المستندات طوبقت مع الملف. لا يُتراجع عنه، ويجعل الملف قابلاً للنشر والكفالة.'),
+    confirmLabel: t('وثّق الملف'),
   },
   unpublish: {
-    title: 'إخفاء الملف عن الموقع',
-    message: 'يختفي الطفل من الموقع العام فوراً، ولا يستطيع كافل جديد أن يجده. الكفالات القائمة لا تتأثر.',
-    confirmLabel: 'أخفِ الملف',
+    title: t('إخفاء الملف عن الموقع'),
+    message: t('يختفي الطفل من الموقع العام فوراً، ولا يستطيع كافل جديد أن يجده. الكفالات القائمة لا تتأثر.'),
+    confirmLabel: t('أخفِ الملف'),
     danger: true,
   },
 }
@@ -61,8 +62,8 @@ const CONFIRM = {
  * ويُخفي الملف من الموقع.
  */
 const PATHS = {
-  graduated: { label: 'تسجيل تخرّج', title: 'تسجيل تخرّج الطفل', message: 'يُغلق الملف للكفالة الجديدة ويُخفى من الموقع. الكفالات القائمة تُراجَع بعدها.' },
-  deceased: { label: 'تسجيل وفاة', title: 'تسجيل وفاة الطفل', message: 'يُغلق الملف نهائياً ويُخفى من الموقع، ولا يُعدَّل بعدها إلا بيد المدير.', danger: true },
+  graduated: { label: t('تسجيل تخرّج'), title: t('تسجيل تخرّج الطفل'), message: t('يُغلق الملف للكفالة الجديدة ويُخفى من الموقع. الكفالات القائمة تُراجَع بعدها.') },
+  deceased: { label: t('تسجيل وفاة'), title: t('تسجيل وفاة الطفل'), message: t('يُغلق الملف نهائياً ويُخفى من الموقع، ولا يُعدَّل بعدها إلا بيد المدير.'), danger: true },
 }
 const CLOSED = ['graduated', 'withdrawn', 'deceased']
 const closed = computed(() => CLOSED.includes(orphan.value?.status))
@@ -73,10 +74,10 @@ async function changePath(status) {
   menuOpen.value = false
   const cfg = PATHS[status]
   const answer = await confirmDialog({
-    title: cfg.title, message: cfg.message, reason: 'required', reasonLabel: 'السبب', confirmLabel: cfg.label, danger: cfg.danger ?? false,
+    title: cfg.title, message: cfg.message, reason: 'required', reasonLabel: t('السبب'), confirmLabel: cfg.label, danger: cfg.danger ?? false,
   })
   if (!answer) return
-  await act((id) => admin.orphans.changeStatus(id, status, answer.reason), 'غُيّر مسار الملف.')
+  await act((id) => admin.orphans.changeStatus(id, status, answer.reason), t('غُيّر مسار الملف.'))
 }
 
 async function act(fn, successMessage, confirmKey = null) {
@@ -124,11 +125,11 @@ const steps = computed(() => {
   const funded = o.funded_percent >= 100
 
   const list = [
-    { key: 'file', label: 'إنشاء الملف', done: true, hint: date(o.created_at) },
-    { key: 'docs', label: 'المستندات', done: documentsReady.value, hint: `${num(verifiedDocs.value)} من ${num(REQUIRED_DOCUMENTS.length)} مُتحقَّق منها` },
-    { key: 'verify', label: 'التوثيق', done: verified, hint: verified ? date(o.verified_at) : 'بعد اكتمال المستندات' },
-    { key: 'publish', label: 'النشر', done: published, hint: published ? date(o.published_at) : 'بعد التوثيق' },
-    { key: 'fund', label: 'الكفالة', done: funded, hint: published ? `مغطّى ${o.funded_percent}%` : 'بعد النشر' },
+    { key: 'file', label: t('إنشاء الملف'), done: true, hint: date(o.created_at) },
+    { key: 'docs', label: t('المستندات'), done: documentsReady.value, hint: t('{a} من {b} مُتحقَّق منها', { a: num(verifiedDocs.value), b: num(REQUIRED_DOCUMENTS.length) }) },
+    { key: 'verify', label: t('التوثيق'), done: verified, hint: verified ? date(o.verified_at) : t('بعد اكتمال المستندات') },
+    { key: 'publish', label: t('النشر'), done: published, hint: published ? date(o.published_at) : t('بعد التوثيق') },
+    { key: 'fund', label: t('الكفالة'), done: funded, hint: published ? t('مغطّى {p}%', { p: o.funded_percent }) : t('بعد النشر') },
   ]
   const current = list.findIndex((s) => !s.done)
   return list.map((s, i) => ({ ...s, current: i === current }))
@@ -143,30 +144,32 @@ const nextStep = computed(() => {
   if (current === 'docs') {
     const missing = REQUIRED_DOCUMENTS.length - verifiedDocs.value
     return {
-      text: `${num(missing)} ${missing === 1 ? 'مستند ينتظر' : 'مستندات تنتظر'} الرفع أو التحقق قبل التوثيق.`,
-      action: { label: 'إلى المستندات', run: () => { tab.value = 'documents' } },
+      text: missing === 1
+        ? t('{n} مستند ينتظر الرفع أو التحقق قبل التوثيق.', { n: num(missing) })
+        : t('{n} مستندات تنتظر الرفع أو التحقق قبل التوثيق.', { n: num(missing) }),
+      action: { label: t('إلى المستندات'), run: () => { tab.value = 'documents' } },
     }
   }
   if (current === 'verify') {
     return auth.can('orphans.verify')
-      ? { text: 'المستندات مكتملة. الملف جاهز للتوثيق.', action: { label: 'وثّق الملف', primary: true, run: () => act(admin.orphans.verify, 'وُثّق الملف.', 'verify') } }
-      : { text: 'المستندات مكتملة. ينتظر الملف توثيق المدير.' }
+      ? { text: t('المستندات مكتملة. الملف جاهز للتوثيق.'), action: { label: t('وثّق الملف'), primary: true, run: () => act(admin.orphans.verify, t('وُثّق الملف.'), 'verify') } }
+      : { text: t('المستندات مكتملة. ينتظر الملف توثيق المدير.') }
   }
   if (current === 'publish' && o.publish_blockers?.length) {
     // الخادم يقول لماذا لا يُنشر بعد (الجمعية والرعاية)، وإصلاحه في ملف الأسرة
     return {
-      text: 'الملف موثّق، ولا يُنشر بعد:',
+      text: t('الملف موثّق، ولا يُنشر بعد:'),
       list: o.publish_blockers,
-      action: o.family?.id ? { label: 'إلى ملف الأسرة', run: () => router.push(`/families/${o.family.id}`) } : null,
+      action: o.family?.id ? { label: t('إلى ملف الأسرة'), run: () => router.push(`/families/${o.family.id}`) } : null,
     }
   }
   if (current === 'publish') {
     return auth.can('orphans.publish')
-      ? { text: 'الملف موثّق ولم يُنشر. انشره ليراه الكفلاء على الموقع.', action: { label: 'انشر على الموقع', primary: true, run: () => act(admin.orphans.publish, 'نُشر الملف على الموقع.') } }
-      : { text: 'الملف موثّق، وينتظر النشر.' }
+      ? { text: t('الملف موثّق ولم يُنشر. انشره ليراه الكفلاء على الموقع.'), action: { label: t('انشر على الموقع'), primary: true, run: () => act(admin.orphans.publish, t('نُشر الملف على الموقع.')) } }
+      : { text: t('الملف موثّق، وينتظر النشر.') }
   }
   if (current === 'fund') {
-    return { text: `منشور على الموقع، وينقصه ${money(remaining.value)} شهرياً ليكتمل تمويله.` }
+    return { text: t('منشور على الموقع، وينقصه {amount} شهرياً ليكتمل تمويله.', { amount: money(remaining.value) }) }
   }
   return null
 })
@@ -174,14 +177,14 @@ const nextStep = computed(() => {
 /* ── التبويبات: الملف أولاً، والباقي عند الحاجة ───────────────────────── */
 
 const tab = ref(route.query.tab ?? 'profile')
-watch(tab, (t) => router.replace({ query: { ...route.query, tab: t === 'profile' ? undefined : t } }))
+watch(tab, (v) => router.replace({ query: { ...route.query, tab: v === 'profile' ? undefined : v } }))
 
 const tabs = computed(() => [
-  { key: 'profile', label: 'الملف' },
-  { key: 'documents', label: 'المستندات', count: `${verifiedDocs.value}/${REQUIRED_DOCUMENTS.length}` },
-  { key: 'sponsorships', label: 'الكفالات', count: liveSponsorships.value.length },
-  { key: 'followup', label: 'المتابعة', count: (orphan.value?.reports?.length ?? 0) + (orphan.value?.field_visits?.length ?? 0) },
-  ...(auth.can('activity.view') ? [{ key: 'history', label: 'السجل' }] : []),
+  { key: 'profile', label: t('الملف') },
+  { key: 'documents', label: t('المستندات'), count: `${verifiedDocs.value}/${REQUIRED_DOCUMENTS.length}` },
+  { key: 'sponsorships', label: t('الكفالات'), count: liveSponsorships.value.length },
+  { key: 'followup', label: t('المتابعة'), count: (orphan.value?.reports?.length ?? 0) + (orphan.value?.field_visits?.length ?? 0) },
+  ...(auth.can('activity.view') ? [{ key: 'history', label: t('السجل') }] : []),
 ])
 
 /* ── التحرير ─────────────────────────────────────────────────────────── */
@@ -225,7 +228,7 @@ watch(() => route.params.id, (id, previous) => {
   load()
 })
 
-const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
+const CYCLE = { 1: t('شهرياً'), 3: t('كل 3 أشهر'), 12: t('سنوياً') }
 </script>
 
 <template>
@@ -237,8 +240,8 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
 
   <div v-else-if="orphan">
     <RouterLink to="/orphans" class="inline-flex items-center gap-1.5 text-sm text-sand-600 hover:text-clay-600 mb-3">
-      <BaseIcon name="chevron" :size="15" />
-      الأيتام
+      <BaseIcon name="chevron" :size="15" class="ltr:-scale-x-100" />
+      {{ t('الأيتام') }}
     </RouterLink>
 
     <!-- ── الرأس: من هو، وأين ملفه، وما ينقصه ── -->
@@ -256,8 +259,8 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-2xl font-bold text-sand-900">{{ orphan.full_name }}</h1>
             <StatusBadge :label="orphan.status_label" :value="orphan.status" />
-            <span v-if="orphan.is_urgent" class="badge bg-rose-600/10 text-rose-700">عاجل</span>
-            <span v-if="orphan.is_public" class="badge bg-olive-100 text-olive-700">على الموقع</span>
+            <span v-if="orphan.is_urgent" class="badge bg-rose-600/10 text-rose-700">{{ t('عاجل') }}</span>
+            <span v-if="orphan.is_public" class="badge bg-olive-100 text-olive-700">{{ t('على الموقع') }}</span>
           </div>
           <p class="text-sm text-sand-500 mt-1">
             <span class="num">{{ orphan.reference_code }}</span> · {{ years(orphan.age) }} · {{ orphan.gender_label }}
@@ -268,24 +271,24 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
           <div v-if="!closed && orphan.is_public" class="mt-4 max-w-md">
             <FundingBar :percent="orphan.funded_percent" />
             <p class="text-xs text-sand-500 mt-1.5">
-              يحتاج <span class="num text-sand-800">{{ money(orphan.monthly_need) }}</span> شهرياً
-              · مغطّى <span class="num text-sand-800">{{ money(covered) }}</span>
-              <template v-if="remaining > 0.009"> · ينقصه <span class="num text-rose-700 font-medium">{{ money(remaining) }}</span></template>
-              · {{ num(liveSponsorships.length) }} {{ liveSponsorships.length === 1 ? 'كفالة قائمة' : 'كفالات قائمة' }}
+              {{ t('يحتاج') }} <span class="num text-sand-800">{{ money(orphan.monthly_need) }}</span> {{ t('شهرياً') }}
+              · {{ t('مغطّى') }} <span class="num text-sand-800">{{ money(covered) }}</span>
+              <template v-if="remaining > 0.009"> · {{ t('ينقصه') }} <span class="num text-rose-700 font-medium">{{ money(remaining) }}</span></template>
+              · {{ num(liveSponsorships.length) }} {{ liveSponsorships.length === 1 ? t('كفالة قائمة') : t('كفالات قائمة') }}
             </p>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
           <button v-if="canEdit" class="btn btn-outline" type="button" :disabled="busy" @click="formOpen = true">
-            <BaseIcon name="edit" :size="16" /> تحرير
+            <BaseIcon name="edit" :size="16" /> {{ t('تحرير') }}
           </button>
 
           <!-- إجراءات أقلّ تكراراً في قائمة واحدة لا صفّ أزرار -->
           <div v-if="canChangePath || (orphan.published_at && auth.can('orphans.publish'))" class="relative">
             <button
               class="btn btn-ghost !px-2.5" type="button" aria-haspopup="menu" :aria-expanded="menuOpen"
-              aria-label="إجراءات أخرى" @click="menuOpen = !menuOpen"
+              :aria-label="t('إجراءات أخرى')" @click="menuOpen = !menuOpen"
             >
               <BaseIcon name="sliders" :size="16" />
             </button>
@@ -294,8 +297,8 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
               <button
                 v-if="orphan.published_at && auth.can('orphans.publish')" role="menuitem" type="button" :disabled="busy"
                 class="w-full text-start px-3 py-2 rounded-lg text-sm hover:bg-sand-50 text-sand-800"
-                @click="act(admin.orphans.unpublish, 'أُخفي الملف عن الموقع.', 'unpublish')"
-              >إخفاء عن الموقع</button>
+                @click="act(admin.orphans.unpublish, t('أُخفي الملف عن الموقع.'), 'unpublish')"
+              >{{ t('إخفاء عن الموقع') }}</button>
               <template v-if="canChangePath">
                 <button
                   v-for="(cfg, key) in PATHS" :key="key" role="menuitem" type="button" :disabled="busy"
@@ -311,7 +314,7 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
 
       <!-- ── مسار الملف ── -->
       <div v-if="!closed" class="mt-5 pt-5 border-t border-sand-100">
-        <ol class="grid grid-cols-5 gap-2" aria-label="مسار الملف">
+        <ol class="grid grid-cols-5 gap-2" :aria-label="t('مسار الملف')">
           <li v-for="s in steps" :key="s.key" class="min-w-0" :aria-current="s.current ? 'step' : undefined">
             <div class="h-1 rounded-full mb-2" :class="s.done ? 'bg-clay-500' : s.current ? 'bg-amber-400' : 'bg-sand-200'" />
             <p class="text-xs font-medium flex items-center gap-1" :class="s.done ? 'text-clay-700' : s.current ? 'text-sand-900' : 'text-sand-400'">
@@ -338,25 +341,25 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
       </div>
 
       <p v-else class="mt-5 pt-5 border-t border-sand-100 text-sm text-sand-600">
-        الملف مغلق ({{ orphan.status_label }})، فلا يُعرض للكفالة الجديدة.
+        {{ t('الملف مغلق ({status})، فلا يُعرض للكفالة الجديدة.', { status: orphan.status_label }) }}
       </p>
     </section>
 
     <!-- ── التبويبات ── -->
-    <nav class="border-b border-sand-200 mb-4" aria-label="أقسام الملف">
+    <nav class="border-b border-sand-200 mb-4" :aria-label="t('أقسام الملف')">
       <ul class="flex gap-1 overflow-x-auto -mb-px [scrollbar-width:none]">
-        <li v-for="t in tabs" :key="t.key">
+        <li v-for="tb in tabs" :key="tb.key">
           <button
             type="button"
             class="flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors"
-            :class="tab === t.key ? 'border-clay-600 text-clay-700 font-semibold' : 'border-transparent text-sand-600 hover:text-sand-900'"
-            :aria-pressed="tab === t.key" @click="tab = t.key"
+            :class="tab === tb.key ? 'border-clay-600 text-clay-700 font-semibold' : 'border-transparent text-sand-600 hover:text-sand-900'"
+            :aria-pressed="tab === tb.key" @click="tab = tb.key"
           >
-            {{ t.label }}
+            {{ tb.label }}
             <span
-              v-if="t.count !== undefined" class="num rounded-full px-1.5 text-xs"
-              :class="tab === t.key ? 'bg-clay-50 text-clay-700' : 'bg-sand-100 text-sand-600'"
-            >{{ t.count }}</span>
+              v-if="tb.count !== undefined" class="num rounded-full px-1.5 text-xs"
+              :class="tab === tb.key ? 'bg-clay-50 text-clay-700' : 'bg-sand-100 text-sand-600'"
+            >{{ tb.count }}</span>
           </button>
         </li>
       </ul>
@@ -366,49 +369,49 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
     <div v-if="tab === 'profile'" class="grid gap-4 lg:grid-cols-3">
       <section class="card p-5 lg:col-span-2">
         <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 text-sm">
-          <div><dt class="text-sand-500 text-xs mb-0.5">تاريخ الميلاد</dt><dd>{{ date(orphan.date_of_birth) }}</dd></div>
-          <div><dt class="text-sand-500 text-xs mb-0.5">الجنس</dt><dd>{{ orphan.gender_label }}</dd></div>
-          <div><dt class="text-sand-500 text-xs mb-0.5">البرنامج</dt><dd>{{ orphan.program?.name ?? EMPTY }}</dd></div>
-          <div><dt class="text-sand-500 text-xs mb-0.5">الحاجة الشهرية</dt><dd class="num">{{ money(orphan.monthly_need) }}</dd></div>
-          <div><dt class="text-sand-500 text-xs mb-0.5">الصف</dt><dd>{{ orphan.grade_level ?? EMPTY }}</dd></div>
-          <div><dt class="text-sand-500 text-xs mb-0.5">الحالة الصحية</dt><dd>{{ orphan.health_status ?? EMPTY }}</dd></div>
+          <div><dt class="text-sand-500 text-xs mb-0.5">{{ t('تاريخ الميلاد') }}</dt><dd>{{ date(orphan.date_of_birth) }}</dd></div>
+          <div><dt class="text-sand-500 text-xs mb-0.5">{{ t('الجنس') }}</dt><dd>{{ orphan.gender_label }}</dd></div>
+          <div><dt class="text-sand-500 text-xs mb-0.5">{{ t('البرنامج') }}</dt><dd>{{ orphan.program?.name ?? EMPTY }}</dd></div>
+          <div><dt class="text-sand-500 text-xs mb-0.5">{{ t('الحاجة الشهرية') }}</dt><dd class="num">{{ money(orphan.monthly_need) }}</dd></div>
+          <div><dt class="text-sand-500 text-xs mb-0.5">{{ t('الصف') }}</dt><dd>{{ orphan.grade_level ?? EMPTY }}</dd></div>
+          <div><dt class="text-sand-500 text-xs mb-0.5">{{ t('الحالة الصحية') }}</dt><dd>{{ orphan.health_status ?? EMPTY }}</dd></div>
         </dl>
 
         <div v-if="orphan.dream || orphan.story" class="mt-5 pt-5 border-t border-sand-100 space-y-3">
           <p v-if="orphan.dream" class="text-sm">
-            <span class="text-sand-500">الحلم:</span> {{ orphan.dream }}
+            <span class="text-sand-500">{{ t('الحلم:') }}</span> {{ orphan.dream }}
           </p>
           <p v-if="orphan.story" class="text-sm leading-relaxed text-sand-700">{{ orphan.story }}</p>
         </div>
         <p v-else class="mt-5 pt-5 border-t border-sand-100 text-sm text-sand-500">
-          لا قصة بعد. القصة هي ما يقرؤه الكافل قبل أن يقرّر.
-          <button v-if="canEdit" type="button" class="text-clay-700 hover:underline" @click="formOpen = true">أضفها</button>
+          {{ t('لا قصة بعد. القصة هي ما يقرؤه الكافل قبل أن يقرّر.') }}
+          <button v-if="canEdit" type="button" class="text-clay-700 hover:underline" @click="formOpen = true">{{ t('أضفها') }}</button>
         </p>
       </section>
 
       <section class="card p-5">
-        <h2 class="text-sm font-semibold mb-3">الأسرة</h2>
+        <h2 class="text-sm font-semibold mb-3">{{ t('الأسرة') }}</h2>
         <dl class="space-y-2.5 text-sm">
-          <div class="flex justify-between gap-3"><dt class="text-sand-500">رمز الأسرة</dt>
+          <div class="flex justify-between gap-3"><dt class="text-sand-500">{{ t('رمز الأسرة') }}</dt>
             <dd><RouterLink :to="`/families/${orphan.family?.id}`" class="num text-clay-700 hover:underline">{{ orphan.family?.family_code }}</RouterLink></dd>
           </div>
-          <div class="flex justify-between gap-3"><dt class="text-sand-500">الوصي</dt>
+          <div class="flex justify-between gap-3"><dt class="text-sand-500">{{ t('الوصي') }}</dt>
             <dd class="text-end">{{ orphan.family?.guardian?.full_name ?? EMPTY }}
               <span v-if="orphan.family?.guardian?.relation_label" class="text-xs text-sand-500">({{ orphan.family.guardian.relation_label }})</span>
             </dd>
           </div>
-          <div class="flex justify-between gap-3"><dt class="text-sand-500">المكان</dt>
-            <dd>{{ orphan.family?.country?.name }}، {{ orphan.family?.city?.name ?? EMPTY }}</dd>
+          <div class="flex justify-between gap-3"><dt class="text-sand-500">{{ t('المكان') }}</dt>
+            <dd>{{ orphan.family?.country?.name }}{{ t('، {city}', { city: orphan.family?.city?.name ?? EMPTY }) }}</dd>
           </div>
-          <div class="flex justify-between gap-3"><dt class="text-sand-500">الأفراد</dt><dd class="num">{{ orphan.family?.members_count ?? EMPTY }}</dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-sand-500">السكن</dt><dd>{{ orphan.family?.housing_status_label ?? EMPTY }}</dd></div>
-          <div v-if="orphan.family?.monthly_income !== undefined" class="flex justify-between gap-3"><dt class="text-sand-500">الدخل الشهري</dt>
+          <div class="flex justify-between gap-3"><dt class="text-sand-500">{{ t('الأفراد') }}</dt><dd class="num">{{ orphan.family?.members_count ?? EMPTY }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-sand-500">{{ t('السكن') }}</dt><dd>{{ orphan.family?.housing_status_label ?? EMPTY }}</dd></div>
+          <div v-if="orphan.family?.monthly_income !== undefined" class="flex justify-between gap-3"><dt class="text-sand-500">{{ t('الدخل الشهري') }}</dt>
             <dd class="num">{{ money(orphan.family?.monthly_income) }}</dd>
           </div>
         </dl>
 
         <div v-if="orphan.siblings?.length" class="mt-4 pt-4 border-t border-sand-100">
-          <p class="text-xs text-sand-500 mb-2">الإخوة في المنصة</p>
+          <p class="text-xs text-sand-500 mb-2">{{ t('الإخوة في المنصة') }}</p>
           <RouterLink
             v-for="s in orphan.siblings" :key="s.id" :to="`/orphans/${s.id}`"
             class="flex items-center justify-between py-1 text-sm text-clay-700 hover:underline"
@@ -442,21 +445,21 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
             <p class="font-medium text-sm">{{ s.sponsor?.name ?? s.sponsor?.sponsor_code ?? EMPTY }}</p>
             <p class="text-xs text-sand-500">
               <span class="num">{{ s.reference_code }}</span>
-              · منذ {{ date(s.started_at) }}
-              <template v-if="s.ended_at"> · انتهت {{ date(s.ended_at) }}</template>
+              · {{ t('منذ {date}', { date: date(s.started_at) }) }}
+              <template v-if="s.ended_at"> · {{ t('انتهت {date}', { date: date(s.ended_at) }) }}</template>
             </p>
           </div>
           <p class="text-sm text-end">
             <span class="num font-medium">{{ money(s.monthly_amount, s.currency) }}</span>
-            <span class="text-xs text-sand-500"> شهرياً{{ s.interval_months > 1 ? ` · يدفع ${CYCLE[s.interval_months]}` : '' }}</span>
+            <span class="text-xs text-sand-500"> {{ t('شهرياً') }}{{ s.interval_months > 1 ? ' · ' + t('يدفع {cycle}', { cycle: CYCLE[s.interval_months] }) : '' }}</span>
           </p>
           <StatusBadge :label="s.status_label" :value="s.status" />
         </li>
       </ul>
-      <p v-else class="p-8 text-center text-sm text-sand-500">لا كفالات بعد، فهذه الحالة تنتظر كافلاً.</p>
+      <p v-else class="p-8 text-center text-sm text-sand-500">{{ t('لا كفالات بعد، فهذه الحالة تنتظر كافلاً.') }}</p>
       <div v-if="orphan.sponsorships?.length" class="px-5 py-3 border-t border-sand-100 bg-sand-25">
         <RouterLink :to="`/sponsorships?q=${orphan.reference_code}`" class="text-sm text-clay-700 hover:underline">
-          فتح في شاشة الكفالات
+          {{ t('فتح في شاشة الكفالات') }}
         </RouterLink>
       </div>
     </section>
@@ -465,25 +468,25 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
     <div v-else-if="tab === 'followup'" class="grid gap-4 lg:grid-cols-2">
       <section class="card p-5">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-semibold">التقارير الربعية</h2>
-          <RouterLink to="/reports" class="text-xs text-clay-700 hover:underline">كل التقارير</RouterLink>
+          <h2 class="text-sm font-semibold">{{ t('التقارير الربعية') }}</h2>
+          <RouterLink to="/reports" class="text-xs text-clay-700 hover:underline">{{ t('كل التقارير') }}</RouterLink>
         </div>
         <ul v-if="orphan.reports?.length" class="divide-y divide-sand-100">
           <li v-for="r in orphan.reports" :key="r.id" class="flex items-center justify-between gap-3 py-2.5">
             <div class="min-w-0">
               <p class="text-sm font-medium truncate">{{ r.title }}</p>
-              <p class="text-xs text-sand-500">{{ r.period_label }} · زيارة {{ date(r.visit_date) }}</p>
+              <p class="text-xs text-sand-500">{{ r.period_label }} · {{ t('زيارة {date}', { date: date(r.visit_date) }) }}</p>
             </div>
             <StatusBadge :label="r.status_label" :value="r.status" />
           </li>
         </ul>
-        <p v-else class="text-sm text-sand-500 py-4">لا تقارير بعد.</p>
+        <p v-else class="text-sm text-sand-500 py-4">{{ t('لا تقارير بعد.') }}</p>
       </section>
 
       <section class="card p-5">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-semibold">الزيارات الميدانية</h2>
-          <RouterLink to="/visits" class="text-xs text-clay-700 hover:underline">كل الزيارات</RouterLink>
+          <h2 class="text-sm font-semibold">{{ t('الزيارات الميدانية') }}</h2>
+          <RouterLink to="/visits" class="text-xs text-clay-700 hover:underline">{{ t('كل الزيارات') }}</RouterLink>
         </div>
         <ol v-if="orphan.field_visits?.length" class="relative border-s border-sand-200 ms-1.5 space-y-4">
           <li v-for="v in orphan.field_visits" :key="v.id" class="ps-4 relative">
@@ -491,18 +494,18 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
             <p class="text-xs text-sand-500">
               {{ dateTime(v.visited_at) }}
               <span v-if="v.supervisor"> · {{ v.supervisor }}</span>
-              <span v-if="v.is_overdue" class="badge bg-rose-600/10 text-rose-700 ms-1">متأخرة</span>
+              <span v-if="v.is_overdue" class="badge bg-rose-600/10 text-rose-700 ms-1">{{ t('متأخرة') }}</span>
             </p>
             <p class="text-sm text-sand-800 mt-0.5 whitespace-pre-line">{{ v.findings }}</p>
           </li>
         </ol>
-        <p v-else class="text-sm text-sand-500 py-4">لا زيارات مسجّلة.</p>
+        <p v-else class="text-sm text-sand-500 py-4">{{ t('لا زيارات مسجّلة.') }}</p>
       </section>
     </div>
 
     <!-- السجل: كل تغيير على الملف، بمن فعله ومتى -->
     <section v-else-if="tab === 'history'" class="card p-5">
-      <ActivityTimeline ref="timeline" subject-type="Orphan" :subject-id="orphan.id" empty-text="لا تغييرات مسجّلة على هذا الملف." />
+      <ActivityTimeline ref="timeline" subject-type="Orphan" :subject-id="orphan.id" :empty-text="t('لا تغييرات مسجّلة على هذا الملف.')" />
     </section>
 
     <OrphanFormModal
@@ -514,11 +517,11 @@ const CYCLE = { 1: 'شهرياً', 3: 'كل 3 أشهر', 12: 'سنوياً' }
   <!-- فشل التحميل: رسالة وزرّ لا صفحة فارغة -->
   <div v-else class="card p-10 text-center max-w-md mx-auto mt-10">
     <BaseIcon name="alert" :size="28" class="mx-auto text-rose-600 mb-3" />
-    <p class="font-medium mb-1">{{ failed ? 'تعذّر تحميل ملف الطفل.' : 'الملف غير موجود.' }}</p>
-    <p class="text-sm text-sand-500 mb-5">قد يكون الرابط قديماً، أو أن الاتصال انقطع.</p>
+    <p class="font-medium mb-1">{{ failed ? t('تعذّر تحميل ملف الطفل.') : t('الملف غير موجود.') }}</p>
+    <p class="text-sm text-sand-500 mb-5">{{ t('قد يكون الرابط قديماً، أو أن الاتصال انقطع.') }}</p>
     <div class="flex justify-center gap-2">
-      <button class="btn btn-primary" type="button" @click="load">إعادة المحاولة</button>
-      <RouterLink to="/orphans" class="btn btn-outline">العودة إلى الأيتام</RouterLink>
+      <button class="btn btn-primary" type="button" @click="load">{{ t('إعادة المحاولة') }}</button>
+      <RouterLink to="/orphans" class="btn btn-outline">{{ t('العودة إلى الأيتام') }}</RouterLink>
     </div>
   </div>
 </template>

@@ -1,5 +1,6 @@
 import { ref, reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { t } from '@/i18n'
 
 /**
  * جلب قائمة مُصفَّحة مع فلاتر.
@@ -72,7 +73,7 @@ export function useResource(fetcher, initialFilters = {}) {
       meta.value = data.meta ?? meta.value
     } catch (e) {
       if (mine !== sequence) return
-      error.value = e.userMessage ?? 'تعذّر جلب البيانات.'
+      error.value = e.userMessage ?? t('تعذّر جلب البيانات.')
       items.value = []
     } finally {
       if (mine === sequence) loading.value = false

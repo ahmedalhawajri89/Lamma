@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { publicSite } from '@/api/endpoints'
+import { t } from '@/i18n'
 
 /** التنبيهات وحالة الشريط الجانبي. */
 export const useUiStore = defineStore('ui', () => {
@@ -28,7 +29,7 @@ export const useUiStore = defineStore('ui', () => {
    * اسم المنصة من إعداداتها (site.name)، لا مكتوباً في الواجهة: تغييره من
    * صفحة الإعدادات يغيّره هنا أيضاً. والقيمة الأولى للحظة قبل وصول الطلب.
    */
-  const brand = ref('لمّة')
+  const brand = ref(t('لمّة'))
   async function loadBrand() {
     try {
       const { data } = await publicSite.bootstrap()

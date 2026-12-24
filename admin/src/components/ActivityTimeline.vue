@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { admin } from '@/api/endpoints'
 import { dateTime, relative } from '@/utils/format'
+import { t } from '@/i18n'
 
 /**
  * سجلّ سجلٍّ واحد: من فعل ماذا ومتى، بالقيمة قبل التعديل وبعده.
@@ -10,7 +11,7 @@ import { dateTime, relative } from '@/utils/format'
 const props = defineProps({
   subjectType: { type: String, required: true },
   subjectId: { type: Number, required: true },
-  emptyText: { type: String, default: 'لا تغييرات مسجّلة بعد.' },
+  emptyText: { type: String, default: () => t('لا تغييرات مسجّلة بعد.') },
 })
 
 const items = ref(null)
@@ -41,8 +42,8 @@ defineExpose({ reload: load })
   </div>
 
   <div v-else-if="failed" class="text-center py-6">
-    <p class="text-sm text-sand-500 mb-3">تعذّر تحميل السجل.</p>
-    <button class="btn btn-outline" type="button" @click="load">إعادة المحاولة</button>
+    <p class="text-sm text-sand-500 mb-3">{{ t('تعذّر تحميل السجل.') }}</p>
+    <button class="btn btn-outline" type="button" @click="load">{{ t('إعادة المحاولة') }}</button>
   </div>
 
   <ol v-else-if="items?.length" data-history class="relative border-s border-sand-200 ms-1.5 space-y-5">
@@ -55,11 +56,11 @@ defineExpose({ reload: load })
           <span class="text-sand-500">{{ c.label }}:</span>
           <template v-if="c.before !== null && c.after !== null">
             <span class="text-sand-400 line-through">{{ c.before }}</span>
-            <span class="text-sand-400">←</span>
+            <span class="text-sand-400 inline-block ltr:-scale-x-100">←</span>
             <span class="text-sand-900">{{ c.after }}</span>
           </template>
           <span v-else-if="c.after !== null" class="text-sand-900">{{ c.after }}</span>
-          <span v-else class="text-sand-500">كان: {{ c.before }}</span>
+          <span v-else class="text-sand-500">{{ t('كان: {v}', { v: c.before }) }}</span>
         </li>
       </ul>
       <p v-if="a.note" class="mt-1.5 text-[0.8rem] text-sand-700 bg-sand-50 rounded-lg px-3 py-1.5">{{ a.note }}</p>
