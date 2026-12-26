@@ -322,7 +322,7 @@ const retention = computed(() => data.value?.retention ?? {})
     </section>
 
     <!-- ٢. «بانتظارك» وبجانبها المخطط الرئيسي (أو الحالات العاجلة لمن لا تحليلات له) -->
-    <div class="grid gap-4 lg:grid-cols-5 mb-6" :class="hasAnalytics ? '' : 'items-start'">
+    <div class="grid gap-4 lg:grid-cols-5 mb-6 *:min-w-0" :class="hasAnalytics ? '' : 'items-start'">
       <section class="card lg:col-span-2 overflow-hidden" aria-labelledby="queue-title">
         <header class="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
           <h2 id="queue-title" class="font-semibold">{{ t('بانتظارك') }}</h2>
