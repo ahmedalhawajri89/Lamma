@@ -1,7 +1,7 @@
 {
   "regions": ["fra1"],
   "installCommand": "cd ../admin && npm ci",
-  "buildCommand": "cd ../admin && npm run build",
+  "buildCommand": "mkdir -p public/storage/posts && cp public/assets/img/post-*.webp public/storage/posts/ && cd ../admin && npm run build",
   "outputDirectory": "public",
   "functions": {
     "api/index.php": {
